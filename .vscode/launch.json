@@ -1,0 +1,28 @@
+{
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "name": "pl serve",
+      "type": "go",
+      "request": "launch",
+      "mode": "auto",
+      "program": "${workspaceFolder}/cmd/pl",
+      "args": ["serve", "--port", "4200"]
+    },
+    {
+      "name": "pl validate",
+      "type": "go",
+      "request": "launch",
+      "mode": "auto",
+      "program": "${workspaceFolder}/cmd/pl",
+      "args": ["validate"]
+    },
+    {
+      "name": "Dashboard Server",
+      "type": "go",
+      "request": "launch",
+      "mode": "auto",
+      "program": "${workspaceFolder}/examples/dashboard"
+    }
+  ]
+}

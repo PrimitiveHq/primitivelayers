@@ -1,0 +1,15 @@
+{
+  "go.formatTool": "gofmt",
+  "go.formatFlags": ["-s"],
+  "go.lintTool": "golangci-lint",
+  "go.testFlags": ["-v", "-race"],
+  "editor.formatOnSave": true,
+  "[go]": {
+    "editor.defaultFormatter": "golang.go",
+    "editor.codeActionsOnSave": {
+      "source.organizeImports": "explicit"
+    }
+  },
+  "files.trimTrailingWhitespace": true,
+  "files.insertFinalNewline": true
+}
