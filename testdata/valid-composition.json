@@ -1,0 +1,30 @@
+{
+  "composition": {
+    "root": {
+      "primitive": "layout-grid",
+      "config": { "columns": 2, "gap": "16px" },
+      "children": [
+        {
+          "slot": "default",
+          "primitive": "metric-card",
+          "config": {
+            "metric": "revenue",
+            "label": "Total Revenue",
+            "format": "currency",
+            "show_trend": true
+          }
+        },
+        {
+          "slot": "default",
+          "primitive": "metric-card",
+          "config": {
+            "metric": "users",
+            "label": "Active Users",
+            "format": "number"
+          }
+        }
+      ]
+    },
+    "data_pipes": []
+  }
+}

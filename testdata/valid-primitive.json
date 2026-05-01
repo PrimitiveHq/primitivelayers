@@ -1,0 +1,42 @@
+{
+  "id": "test-button",
+  "version": "1.0.0",
+  "kind": "ui",
+  "intent": {
+    "primary": "trigger-action",
+    "description": "A simple button that triggers an action when clicked",
+    "categories": ["ui", "interaction"]
+  },
+  "schema": {
+    "config": {
+      "type": "object",
+      "required": ["label"],
+      "properties": {
+        "label": {
+          "type": "string",
+          "description": "Button display text"
+        },
+        "variant": {
+          "type": "string",
+          "enum": ["primary", "secondary", "danger"],
+          "default": "primary"
+        },
+        "disabled": {
+          "type": "boolean",
+          "default": false
+        }
+      }
+    },
+    "events": [
+      { "name": "click", "description": "Fired when the button is clicked" }
+    ]
+  },
+  "constraints": {
+    "allowed_in": ["layout-*", "form-*"]
+  },
+  "metadata": {
+    "display_name": "Button",
+    "tags": ["ui", "interaction", "form"],
+    "author": "PrimitiveLayers Test"
+  }
+}

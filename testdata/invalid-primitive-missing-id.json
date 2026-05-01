@@ -1,0 +1,8 @@
+{
+  "version": "1.0.0",
+  "kind": "ui",
+  "intent": {
+    "primary": "display-something",
+    "description": "A primitive missing the required id field"
+  }
+}
