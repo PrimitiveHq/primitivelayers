@@ -2,6 +2,7 @@ package server
 
 import (
 	"encoding/json"
+	"log"
 	"net/http"
 	"strconv"
 
@@ -166,7 +167,7 @@ func (s *Server) handleDiscover(w http.ResponseWriter, r *http.Request) {
 	}
 
 	w.Header().Set("Cache-Control", "max-age=300")
-	json.NewEncoder(w).Encode(resp)
+	respondJSON(w, resp)
 }
 
 func (s *Server) handleListPrimitives(w http.ResponseWriter, r *http.Request) {
@@ -225,7 +226,7 @@ func (s *Server) handleListPrimitives(w http.ResponseWriter, r *http.Request) {
 		"per_page":   perPage,
 	}
 
-	json.NewEncoder(w).Encode(resp)
+	respondJSON(w, resp)
 }
 
 func (s *Server) handleGetPrimitive(w http.ResponseWriter, r *http.Request) {
@@ -252,7 +253,7 @@ func (s *Server) handleGetPrimitive(w http.ResponseWriter, r *http.Request) {
 		},
 	}
 
-	json.NewEncoder(w).Encode(resp)
+	respondJSON(w, resp)
 }
 
 func (s *Server) handleGetPrimitiveSchema(w http.ResponseWriter, r *http.Request) {
@@ -263,7 +264,7 @@ func (s *Server) handleGetPrimitiveSchema(w http.ResponseWriter, r *http.Request
 		return
 	}
 
-	json.NewEncoder(w).Encode(p.Schema)
+	respondJSON(w, p.Schema)
 }
 
 func (s *Server) handleGetPrimitiveVersions(w http.ResponseWriter, r *http.Request) {
@@ -282,7 +283,7 @@ func (s *Server) handleGetPrimitiveVersions(w http.ResponseWriter, r *http.Reque
 		})
 	}
 
-	json.NewEncoder(w).Encode(map[string]interface{}{
+	respondJSON(w, map[string]interface{}{
 		"id":       id,
 		"versions": versionList,
 	})
@@ -298,7 +299,7 @@ func (s *Server) handleGetConstraints(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 
-	json.NewEncoder(w).Encode(map[string]interface{}{
+	respondJSON(w, map[string]interface{}{
 		"constraints": constraints,
 	})
 }
@@ -312,14 +313,14 @@ func (s *Server) handleGetPrimitiveConstraints(w http.ResponseWriter, r *http.Re
 	}
 
 	if p.Constraints == nil {
-		json.NewEncoder(w).Encode(map[string]interface{}{
+		respondJSON(w, map[string]interface{}{
 			"id":          id,
 			"constraints": nil,
 		})
 		return
 	}
 
-	json.NewEncoder(w).Encode(map[string]interface{}{
+	respondJSON(w, map[string]interface{}{
 		"id":          id,
 		"constraints": p.Constraints,
 	})
@@ -333,12 +334,18 @@ func (s *Server) handleValidateComposition(w http.ResponseWriter, r *http.Reques
 	}
 
 	result := s.engine.Validate(req)
-	json.NewEncoder(w).Encode(result)
+	respondJSON(w, result)
 }
 
 func (s *Server) handleHealth(w http.ResponseWriter, r *http.Request) {
-	json.NewEncoder(w).Encode(map[string]interface{}{
+	respondJSON(w, map[string]interface{}{
 		"status":     "ok",
 		"primitives": s.registry.Count(),
 	})
+}
+
+func respondJSON(w http.ResponseWriter, v interface{}) {
+	if err := json.NewEncoder(w).Encode(v); err != nil {
+		log.Printf("json encode error: %v", err)
+	}
 }
