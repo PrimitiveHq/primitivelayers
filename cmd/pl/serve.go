@@ -1,0 +1,103 @@
+package main
+
+import (
+	"encoding/json"
+	"fmt"
+	"log"
+	"net/http"
+	"os"
+	"path/filepath"
+
+	"github.com/go-chi/chi/v5"
+	"github.com/primitivelayers/primitivelayers/internal/server"
+	"github.com/primitivelayers/primitivelayers/pkg/primitives"
+	"github.com/spf13/cobra"
+)
+
+func serveCmd() *cobra.Command {
+	var (
+		port int
+		host string
+	)
+
+	cmd := &cobra.Command{
+		Use:   "serve",
+		Short: "Start a local development server with discovery endpoints",
+		RunE: func(cmd *cobra.Command, args []string) error {
+			return runServe(host, port)
+		},
+	}
+
+	cmd.Flags().IntVar(&port, "port", 4200, "Port number")
+	cmd.Flags().StringVar(&host, "host", "localhost", "Host")
+
+	return cmd
+}
+
+func runServe(host string, port int) error {
+	// Load primitives from project
+	reg := primitives.NewRegistry()
+
+	files, _ := filepath.Glob("src/primitives/*.json")
+	if len(files) == 0 {
+		files, _ = filepath.Glob("*.json")
+	}
+
+	loaded := 0
+	for _, file := range files {
+		data, err := os.ReadFile(file)
+		if err != nil {
+			log.Printf("Warning: could not read %s: %s", file, err)
+			continue
+		}
+
+		var p primitives.Primitive
+		if err := json.Unmarshal(data, &p); err != nil {
+			log.Printf("Warning: could not parse %s: %s", file, err)
+			continue
+		}
+
+		if errs := p.Validate(); len(errs) > 0 {
+			log.Printf("Warning: %s has validation errors, skipping", file)
+			continue
+		}
+
+		reg.Register(&p)
+		loaded++
+	}
+
+	// Load project config
+	appName := "PrimitiveLayers Dev"
+	appVersion := "0.1.0"
+
+	configData, err := os.ReadFile("pl.config.json")
+	if err == nil {
+		var config map[string]interface{}
+		if json.Unmarshal(configData, &config) == nil {
+			if name, ok := config["name"].(string); ok {
+				appName = name
+			}
+			if ver, ok := config["version"].(string); ok {
+				appVersion = ver
+			}
+		}
+	}
+
+	srv := server.New(server.Config{
+		AppName:    appName,
+		AppVersion: appVersion,
+	}, reg)
+
+	r := chi.NewRouter()
+	r.Mount("/.well-known/primitivelayers", srv.Handler())
+
+	addr := fmt.Sprintf("%s:%d", host, port)
+
+	fmt.Println("PrimitiveLayers Dev Server")
+	fmt.Printf("├─ Discovery: http://%s/.well-known/primitivelayers/discover\n", addr)
+	fmt.Printf("├─ Primitives: http://%s/.well-known/primitivelayers/primitives\n", addr)
+	fmt.Printf("└─ %d primitives loaded\n\n", loaded)
+	fmt.Println("Listening...")
+
+	return http.ListenAndServe(addr, r)
+}

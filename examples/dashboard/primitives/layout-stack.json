@@ -1,0 +1,40 @@
+{
+  "id": "layout-stack",
+  "version": "1.0.0",
+  "kind": "layout",
+  "intent": {
+    "primary": "arrange-children-stack",
+    "description": "Arranges child primitives in a vertical stack",
+    "categories": ["layout", "stack", "vertical"]
+  },
+  "schema": {
+    "config": {
+      "type": "object",
+      "properties": {
+        "gap": {
+          "type": "string",
+          "default": "16px",
+          "description": "Gap between stacked items"
+        },
+        "padding": {
+          "type": "string",
+          "default": "0"
+        }
+      }
+    },
+    "slots": [
+      {
+        "name": "default"
+      }
+    ]
+  },
+  "constraints": {
+    "can_contain": ["*"],
+    "allowed_in": ["layout-*", "root", "data-*"]
+  },
+  "metadata": {
+    "display_name": "Stack Layout",
+    "tags": ["layout", "stack"],
+    "author": "PrimitiveLayers Core"
+  }
+}

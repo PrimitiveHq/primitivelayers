@@ -1,0 +1,135 @@
+# Dashboard Primitives Example
+# Defines composable primitives for building data dashboards
+
+primitives:
+  - id: metric-card
+    name: Metric Card
+    type: ui
+    version: "1.0.0"
+    description: Displays a single KPI metric with trend indicator
+    input:
+      properties:
+        title:
+          type: string
+          description: Display title for the metric
+        value:
+          type: number
+          description: Current metric value
+        unit:
+          type: string
+          description: Unit label (e.g., "$", "%", "users")
+        trend:
+          type: string
+          description: Trend direction
+          enum: ["up", "down", "flat"]
+        color:
+          type: string
+          description: Card accent color
+      required:
+        - title
+        - value
+    output:
+      events:
+        - onClick
+        - onDrillDown
+    layout:
+      min_width: 200
+      max_width: 600
+      min_height: 100
+      max_height: 300
+      max_instances: 12
+
+  - id: line-chart
+    name: Line Chart
+    type: ui
+    version: "1.0.0"
+    description: Time-series line chart with multiple series support
+    input:
+      properties:
+        series:
+          type: array
+          description: Array of data series to plot
+        x_axis:
+          type: string
+          description: X-axis label
+        y_axis:
+          type: string
+          description: Y-axis label
+        show_legend:
+          type: boolean
+          description: Whether to display the legend
+      required:
+        - series
+    output:
+      events:
+        - onPointClick
+        - onZoom
+    constraints:
+      - type: conflicts
+        primitive_ids:
+          - pie-chart
+        description: Line chart and pie chart should not be in the same container
+    layout:
+      min_width: 400
+      min_height: 250
+
+  - id: bar-chart
+    name: Bar Chart
+    type: ui
+    version: "1.0.0"
+    description: Categorical bar chart with grouping support
+    input:
+      properties:
+        data:
+          type: array
+          description: Array of category-value pairs
+        orientation:
+          type: string
+          enum: ["vertical", "horizontal"]
+        stacked:
+          type: boolean
+          description: Whether bars are stacked
+      required:
+        - data
+    output:
+      events:
+        - onBarClick
+    layout:
+      min_width: 300
+      min_height: 200
+
+  - id: date-range-picker
+    name: Date Range Picker
+    type: ui
+    version: "1.0.0"
+    description: Date range selector that feeds into data-consuming primitives
+    input:
+      properties:
+        preset_ranges:
+          type: array
+          description: Predefined quick-select ranges (e.g., "Last 7 days")
+        min_date:
+          type: string
+          description: Earliest selectable date (ISO 8601)
+        max_date:
+          type: string
+          description: Latest selectable date (ISO 8601)
+    output:
+      properties:
+        start_date:
+          type: string
+          description: Selected start date
+        end_date:
+          type: string
+          description: Selected end date
+      events:
+        - onRangeChange
+    constraints:
+      - type: requires
+        primitive_ids:
+          - line-chart
+          - bar-chart
+        description: Date picker should accompany at least one chart primitive
+    layout:
+      max_instances: 1
+      position: top

@@ -1,0 +1,96 @@
+{
+  "composition": {
+    "root": {
+      "primitive": "layout-stack",
+      "config": { "gap": "24px", "padding": "16px" },
+      "children": [
+        {
+          "slot": "default",
+          "primitive": "layout-grid",
+          "config": { "columns": 4, "gap": "16px" },
+          "children": [
+            {
+              "slot": "default",
+              "primitive": "metric-card",
+              "instance_id": "revenue-card",
+              "config": {
+                "metric": "total_revenue",
+                "label": "Total Revenue",
+                "format": "currency",
+                "show_trend": true,
+                "size": "medium"
+              }
+            },
+            {
+              "slot": "default",
+              "primitive": "metric-card",
+              "instance_id": "orders-card",
+              "config": {
+                "metric": "total_orders",
+                "label": "Total Orders",
+                "format": "number",
+                "show_trend": true
+              }
+            },
+            {
+              "slot": "default",
+              "primitive": "metric-card",
+              "instance_id": "conversion-card",
+              "config": {
+                "metric": "conversion_rate",
+                "label": "Conversion Rate",
+                "format": "percentage",
+                "show_trend": true
+              }
+            },
+            {
+              "slot": "default",
+              "primitive": "metric-card",
+              "instance_id": "avg-order-card",
+              "config": {
+                "metric": "avg_order_value",
+                "label": "Avg Order Value",
+                "format": "currency",
+                "show_sparkline": true
+              }
+            }
+          ]
+        },
+        {
+          "slot": "default",
+          "primitive": "layout-grid",
+          "config": { "columns": 2, "gap": "16px" },
+          "children": [
+            {
+              "slot": "default",
+              "primitive": "timeseries-chart",
+              "instance_id": "revenue-chart",
+              "config": {
+                "metrics": ["daily_revenue", "daily_orders"],
+                "range": "30d",
+                "chart_type": "line"
+              }
+            },
+            {
+              "slot": "default",
+              "primitive": "timeseries-chart",
+              "instance_id": "traffic-chart",
+              "config": {
+                "metrics": ["page_views", "unique_visitors"],
+                "range": "30d",
+                "chart_type": "area"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    "data_pipes": [],
+    "metadata": {
+      "name": "Sales Dashboard",
+      "description": "Executive sales overview with key metrics and trend charts",
+      "created_by": "primitivelayers-examples",
+      "tags": ["sales", "dashboard", "executive"]
+    }
+  }
+}

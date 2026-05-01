@@ -1,0 +1,44 @@
+{
+  "id": "timeseries-chart",
+  "version": "2.0.0",
+  "kind": "ui",
+  "intent": {
+    "primary": "display-time-series-data",
+    "description": "Interactive time series chart with zoom, pan, and multiple series support",
+    "categories": ["visualization", "charts", "time-series"]
+  },
+  "schema": {
+    "config": {
+      "type": "object",
+      "required": ["metrics"],
+      "properties": {
+        "metrics": {
+          "type": "array",
+          "items": { "type": "string" },
+          "description": "Metric IDs to display"
+        },
+        "range": {
+          "type": "string",
+          "default": "7d",
+          "description": "Time range"
+        },
+        "chart_type": {
+          "type": "string",
+          "enum": ["line", "bar", "area"],
+          "default": "line"
+        }
+      }
+    },
+    "input_ports": [
+      { "name": "data", "description": "Chart data" }
+    ]
+  },
+  "constraints": {
+    "allowed_in": ["layout-*"]
+  },
+  "metadata": {
+    "display_name": "Time Series Chart",
+    "tags": ["chart", "time-series", "visualization"],
+    "author": "PrimitiveLayers Core"
+  }
+}

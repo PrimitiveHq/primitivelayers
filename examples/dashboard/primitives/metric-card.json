@@ -1,0 +1,63 @@
+{
+  "id": "metric-card",
+  "version": "1.2.0",
+  "kind": "ui",
+  "intent": {
+    "primary": "display-single-metric",
+    "description": "Displays a single numeric metric with optional trend indicator and sparkline",
+    "categories": ["visualization", "metrics", "dashboard"]
+  },
+  "schema": {
+    "config": {
+      "type": "object",
+      "required": ["metric"],
+      "properties": {
+        "metric": {
+          "type": "string",
+          "description": "The metric identifier to display"
+        },
+        "label": {
+          "type": "string",
+          "description": "Display label for the metric"
+        },
+        "format": {
+          "type": "string",
+          "enum": ["number", "currency", "percentage", "duration", "bytes"],
+          "default": "number"
+        },
+        "show_trend": {
+          "type": "boolean",
+          "default": false
+        },
+        "show_sparkline": {
+          "type": "boolean",
+          "default": false
+        },
+        "size": {
+          "type": "string",
+          "enum": ["small", "medium", "large"],
+          "default": "medium"
+        }
+      }
+    },
+    "input_ports": [
+      { "name": "data", "description": "External data input" }
+    ],
+    "output_ports": [
+      { "name": "selected_metric", "description": "Emitted when clicked" }
+    ],
+    "events": [
+      { "name": "metric-click", "description": "Fired when the metric card is clicked" },
+      { "name": "threshold-breached", "description": "Fired when a threshold is crossed" }
+    ]
+  },
+  "constraints": {
+    "allowed_in": ["layout-*", "dashboard-*"],
+    "max_instances": 20
+  },
+  "metadata": {
+    "display_name": "Metric Card",
+    "tags": ["dashboard", "metrics", "kpi", "visualization"],
+    "author": "PrimitiveLayers Core"
+  }
+}

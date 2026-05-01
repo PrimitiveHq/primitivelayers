@@ -1,0 +1,46 @@
+{
+  "id": "layout-grid",
+  "version": "1.0.0",
+  "kind": "layout",
+  "intent": {
+    "primary": "arrange-children-in-grid",
+    "description": "Arranges child primitives in a responsive CSS grid layout",
+    "categories": ["layout", "grid", "responsive"]
+  },
+  "schema": {
+    "config": {
+      "type": "object",
+      "properties": {
+        "columns": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 12,
+          "default": 2,
+          "description": "Number of grid columns"
+        },
+        "gap": {
+          "type": "string",
+          "default": "16px",
+          "description": "Gap between grid items"
+        }
+      }
+    },
+    "slots": [
+      {
+        "name": "default",
+        "allowed_kinds": ["ui", "layout", "composite"]
+      }
+    ]
+  },
+  "constraints": {
+    "can_contain": ["*"],
+    "allowed_in": ["layout-*", "root", "data-*"],
+    "min_children": 1,
+    "max_children": 50
+  },
+  "metadata": {
+    "display_name": "Grid Layout",
+    "tags": ["layout", "grid"],
+    "author": "PrimitiveLayers Core"
+  }
+}

@@ -1,0 +1,344 @@
+package server
+
+import (
+	"encoding/json"
+	"net/http"
+	"strconv"
+
+	"github.com/go-chi/chi/v5"
+	"github.com/go-chi/chi/v5/middleware"
+	"github.com/primitivelayers/primitivelayers/internal/compose"
+	"github.com/primitivelayers/primitivelayers/pkg/primitives"
+)
+
+// Config holds server configuration
+type Config struct {
+	AppName        string   `json:"app_name"`
+	AppVersion     string   `json:"app_version"`
+	AppDescription string   `json:"app_description,omitempty"`
+	Publisher      string   `json:"publisher,omitempty"`
+	RenderTargets  []string `json:"render_targets,omitempty"`
+	MaxDepth       int      `json:"max_composition_depth,omitempty"`
+	MaxPrimitives  int      `json:"max_primitives_per_composition,omitempty"`
+	CORSOrigins    []string `json:"cors_origins,omitempty"`
+}
+
+// Server is the PrimitiveLayers discovery server
+type Server struct {
+	config   Config
+	registry *primitives.Registry
+	engine   *compose.Engine
+}
+
+// New creates a new PrimitiveLayers server
+func New(config Config, registry *primitives.Registry) *Server {
+	if config.MaxDepth == 0 {
+		config.MaxDepth = 10
+	}
+	if config.MaxPrimitives == 0 {
+		config.MaxPrimitives = 100
+	}
+	if len(config.RenderTargets) == 0 {
+		config.RenderTargets = []string{"html", "json-tree"}
+	}
+
+	return &Server{
+		config:   config,
+		registry: registry,
+		engine:   compose.NewEngine(registry),
+	}
+}
+
+// Handler returns the Chi router with all discovery endpoints
+func (s *Server) Handler() chi.Router {
+	r := chi.NewRouter()
+
+	r.Use(middleware.Logger)
+	r.Use(middleware.Recoverer)
+	r.Use(middleware.SetHeader("Content-Type", "application/json"))
+
+	// CORS middleware
+	r.Use(func(next http.Handler) http.Handler {
+		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			w.Header().Set("Access-Control-Allow-Origin", "*")
+			w.Header().Set("Access-Control-Allow-Methods", "GET, POST, OPTIONS")
+			w.Header().Set("Access-Control-Allow-Headers", "Content-Type, Authorization")
+			if r.Method == "OPTIONS" {
+				w.WriteHeader(http.StatusOK)
+				return
+			}
+			next.ServeHTTP(w, r)
+		})
+	})
+
+	// Discovery endpoints
+	r.Get("/discover", s.handleDiscover)
+	r.Get("/primitives", s.handleListPrimitives)
+	r.Get("/primitives/{id}", s.handleGetPrimitive)
+	r.Get("/primitives/{id}/schema", s.handleGetPrimitiveSchema)
+	r.Get("/primitives/{id}/versions", s.handleGetPrimitiveVersions)
+	r.Get("/constraints", s.handleGetConstraints)
+	r.Get("/constraints/{id}", s.handleGetPrimitiveConstraints)
+
+	// Composition endpoints
+	r.Post("/compose/validate", s.handleValidateComposition)
+
+	// Health check
+	r.Get("/health", s.handleHealth)
+
+	return r
+}
+
+// DiscoverResponse matches PRD Section 9.4.1
+type DiscoverResponse struct {
+	ProtocolVersion string         `json:"protocol_version"`
+	App             AppInfo        `json:"app"`
+	Runtime         RuntimeInfo    `json:"runtime"`
+	Primitives      PrimitivesInfo `json:"primitives"`
+	ConstraintsURL  string         `json:"constraints_url"`
+	ComposeURL      string         `json:"compose_url"`
+	Authentication  AuthInfo       `json:"authentication"`
+}
+
+// AppInfo describes the application.
+type AppInfo struct {
+	Name        string `json:"name"`
+	Version     string `json:"version"`
+	Description string `json:"description,omitempty"`
+	Publisher   string `json:"publisher,omitempty"`
+}
+
+// RuntimeInfo describes the runtime capabilities.
+type RuntimeInfo struct {
+	Version       string   `json:"version"`
+	RenderTargets []string `json:"render_targets"`
+	MaxDepth      int      `json:"max_composition_depth"`
+	MaxPrimitives int      `json:"max_primitives_per_composition"`
+}
+
+// PrimitivesInfo summarises available primitives.
+type PrimitivesInfo struct {
+	Count   int                          `json:"count"`
+	ListURL string                       `json:"list_url"`
+	Summary []primitives.PrimitiveSummary `json:"summary"`
+}
+
+// AuthInfo describes authentication requirements.
+type AuthInfo struct {
+	Required bool     `json:"required"`
+	Methods  []string `json:"methods,omitempty"`
+	Scopes   []string `json:"scopes,omitempty"`
+}
+
+func (s *Server) handleDiscover(w http.ResponseWriter, r *http.Request) {
+	prims := s.registry.List()
+	summaries := make([]primitives.PrimitiveSummary, 0, len(prims))
+	for _, p := range prims {
+		summaries = append(summaries, p.ToSummary())
+	}
+
+	resp := DiscoverResponse{
+		ProtocolVersion: "1.0.0",
+		App: AppInfo{
+			Name:        s.config.AppName,
+			Version:     s.config.AppVersion,
+			Description: s.config.AppDescription,
+			Publisher:   s.config.Publisher,
+		},
+		Runtime: RuntimeInfo{
+			Version:       "1.0.0",
+			RenderTargets: s.config.RenderTargets,
+			MaxDepth:      s.config.MaxDepth,
+			MaxPrimitives: s.config.MaxPrimitives,
+		},
+		Primitives: PrimitivesInfo{
+			Count:   len(prims),
+			ListURL: "/.well-known/primitivelayers/primitives",
+			Summary: summaries,
+		},
+		ConstraintsURL: "/.well-known/primitivelayers/constraints",
+		ComposeURL:     "/.well-known/primitivelayers/compose",
+		Authentication: AuthInfo{
+			Required: false,
+			Methods:  []string{"bearer", "api-key"},
+			Scopes:   []string{"compose:read", "compose:write", "compose:render"},
+		},
+	}
+
+	w.Header().Set("Cache-Control", "max-age=300")
+	json.NewEncoder(w).Encode(resp)
+}
+
+func (s *Server) handleListPrimitives(w http.ResponseWriter, r *http.Request) {
+	prims := s.registry.List()
+
+	// Filter by kind if specified
+	kindFilter := r.URL.Query().Get("kind")
+	if kindFilter != "" {
+		filtered := make([]*primitives.Primitive, 0)
+		for _, p := range prims {
+			if string(p.Kind) == kindFilter {
+				filtered = append(filtered, p)
+			}
+		}
+		prims = filtered
+	}
+
+	// Filter by intent if specified
+	intentFilter := r.URL.Query().Get("intent")
+	if intentFilter != "" {
+		filtered := make([]*primitives.Primitive, 0)
+		for _, p := range prims {
+			if p.Intent.Primary == intentFilter {
+				filtered = append(filtered, p)
+			}
+		}
+		prims = filtered
+	}
+
+	total := len(prims)
+
+	// Pagination
+	page, _ := strconv.Atoi(r.URL.Query().Get("page"))
+	if page < 1 {
+		page = 1
+	}
+	perPage, _ := strconv.Atoi(r.URL.Query().Get("per_page"))
+	if perPage < 1 || perPage > 100 {
+		perPage = 20
+	}
+
+	start := (page - 1) * perPage
+	end := start + perPage
+	if start >= len(prims) {
+		prims = nil
+	} else if end > len(prims) {
+		prims = prims[start:]
+	} else {
+		prims = prims[start:end]
+	}
+
+	resp := map[string]interface{}{
+		"primitives": prims,
+		"total":      total,
+		"page":       page,
+		"per_page":   perPage,
+	}
+
+	json.NewEncoder(w).Encode(resp)
+}
+
+func (s *Server) handleGetPrimitive(w http.ResponseWriter, r *http.Request) {
+	id := chi.URLParam(r, "id")
+	p, ok := s.registry.Get(id)
+	if !ok {
+		http.Error(w, `{"error": "primitive not found"}`, http.StatusNotFound)
+		return
+	}
+
+	resp := map[string]interface{}{
+		"id":          p.ID,
+		"version":     p.Version,
+		"kind":        p.Kind,
+		"intent":      p.Intent,
+		"schema":      p.Schema,
+		"constraints": p.Constraints,
+		"metadata":    p.Metadata,
+		"_links": map[string]string{
+			"self":        "/.well-known/primitivelayers/primitives/" + p.ID,
+			"schema":      "/.well-known/primitivelayers/primitives/" + p.ID + "/schema",
+			"constraints": "/.well-known/primitivelayers/constraints/" + p.ID,
+			"versions":    "/.well-known/primitivelayers/primitives/" + p.ID + "/versions",
+		},
+	}
+
+	json.NewEncoder(w).Encode(resp)
+}
+
+func (s *Server) handleGetPrimitiveSchema(w http.ResponseWriter, r *http.Request) {
+	id := chi.URLParam(r, "id")
+	p, ok := s.registry.Get(id)
+	if !ok {
+		http.Error(w, `{"error": "primitive not found"}`, http.StatusNotFound)
+		return
+	}
+
+	json.NewEncoder(w).Encode(p.Schema)
+}
+
+func (s *Server) handleGetPrimitiveVersions(w http.ResponseWriter, r *http.Request) {
+	id := chi.URLParam(r, "id")
+	versions := s.registry.ListVersions(id)
+	if len(versions) == 0 {
+		http.Error(w, `{"error": "primitive not found"}`, http.StatusNotFound)
+		return
+	}
+
+	versionList := make([]map[string]interface{}, 0, len(versions))
+	for _, v := range versions {
+		versionList = append(versionList, map[string]interface{}{
+			"version":    v.Version,
+			"deprecated": v.Metadata != nil && v.Metadata.Deprecated,
+		})
+	}
+
+	json.NewEncoder(w).Encode(map[string]interface{}{
+		"id":       id,
+		"versions": versionList,
+	})
+}
+
+func (s *Server) handleGetConstraints(w http.ResponseWriter, r *http.Request) {
+	prims := s.registry.List()
+	constraints := make(map[string]interface{})
+
+	for _, p := range prims {
+		if p.Constraints != nil {
+			constraints[p.ID] = p.Constraints
+		}
+	}
+
+	json.NewEncoder(w).Encode(map[string]interface{}{
+		"constraints": constraints,
+	})
+}
+
+func (s *Server) handleGetPrimitiveConstraints(w http.ResponseWriter, r *http.Request) {
+	id := chi.URLParam(r, "id")
+	p, ok := s.registry.Get(id)
+	if !ok {
+		http.Error(w, `{"error": "primitive not found"}`, http.StatusNotFound)
+		return
+	}
+
+	if p.Constraints == nil {
+		json.NewEncoder(w).Encode(map[string]interface{}{
+			"id":          id,
+			"constraints": nil,
+		})
+		return
+	}
+
+	json.NewEncoder(w).Encode(map[string]interface{}{
+		"id":          id,
+		"constraints": p.Constraints,
+	})
+}
+
+func (s *Server) handleValidateComposition(w http.ResponseWriter, r *http.Request) {
+	var req compose.ValidateRequest
+	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+		http.Error(w, `{"error": "invalid request body"}`, http.StatusBadRequest)
+		return
+	}
+
+	result := s.engine.Validate(req)
+	json.NewEncoder(w).Encode(result)
+}
+
+func (s *Server) handleHealth(w http.ResponseWriter, r *http.Request) {
+	json.NewEncoder(w).Encode(map[string]interface{}{
+		"status":     "ok",
+		"primitives": s.registry.Count(),
+	})
+}
