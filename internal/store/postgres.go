@@ -57,11 +57,20 @@ func (s *PostgresStore) SavePrimitiveSet(ctx context.Context, set *model.Primiti
 }
 
 func (s *PostgresStore) savePrimitive(ctx context.Context, p *model.Primitive) error {
-	inputJSON, _ := json.Marshal(p.Input)
-	outputJSON, _ := json.Marshal(p.Output)
-	constraintsJSON, _ := json.Marshal(p.Constraints)
+	inputJSON, err := json.Marshal(p.Input)
+	if err != nil {
+		return fmt.Errorf("marshal input schema: %w", err)
+	}
+	outputJSON, err := json.Marshal(p.Output)
+	if err != nil {
+		return fmt.Errorf("marshal output schema: %w", err)
+	}
+	constraintsJSON, err := json.Marshal(p.Constraints)
+	if err != nil {
+		return fmt.Errorf("marshal constraints: %w", err)
+	}
 
-	_, err := s.pool.Exec(ctx,
+	_, err = s.pool.Exec(ctx,
 		`INSERT INTO primitives (id, name, type, version, description, input_schema, output_schema, constraints, created_at, updated_at)
 		 VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
 		 ON CONFLICT (id, version) DO UPDATE
