@@ -17,7 +17,7 @@ RUN CGO_ENABLED=0 GOOS=linux go build -o /bin/pl ./cmd/pl/
 RUN CGO_ENABLED=0 GOOS=linux go build -o /bin/dashboard ./examples/dashboard/
 
 # Runtime stage
-FROM alpine:3.19
+FROM alpine:3.19@sha256:13b7e62e8df80264dbb747995705a986aa530415763a6c58f84a3ca8af9a5bcd
 
 RUN apk --no-cache add ca-certificates
 
