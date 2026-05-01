@@ -3,6 +3,7 @@ package main
 import (
 	"encoding/json"
 	"fmt"
+	"log"
 	"os"
 	"path/filepath"
 
@@ -42,9 +43,12 @@ func validatePrimitives(strict, jsonOutput bool) error {
 		return err
 	}
 
+	log.Printf("Searching for primitives in src/primitives/*.json: found %d files", len(files))
+
 	if len(files) == 0 {
 		// Also check current directory
 		files, _ = filepath.Glob("*.json")
+		log.Printf("Searching for primitives in *.json: found %d files", len(files))
 		if len(files) == 0 {
 			fmt.Println("No primitive definition files found.")
 			fmt.Println("Run 'pl init' to create a new project, or ensure you're in a PrimitiveLayers project directory.")
