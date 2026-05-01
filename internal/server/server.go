@@ -43,10 +43,13 @@ func New(config Config, registry *primitives.Registry) *Server {
 		config.RenderTargets = []string{"html", "json-tree"}
 	}
 
+	engine := compose.NewEngine(registry)
+	engine.SetMaxDepth(config.MaxDepth)
+
 	return &Server{
 		config:   config,
 		registry: registry,
-		engine:   compose.NewEngine(registry),
+		engine:   engine,
 	}
 }
 

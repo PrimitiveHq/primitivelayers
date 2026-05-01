@@ -12,11 +12,19 @@ import (
 // Engine validates and processes compositions
 type Engine struct {
 	registry *primitives.Registry
+	maxDepth int
 }
 
 // NewEngine creates a new composition engine
 func NewEngine(registry *primitives.Registry) *Engine {
-	return &Engine{registry: registry}
+	return &Engine{registry: registry, maxDepth: 10}
+}
+
+// SetMaxDepth configures the maximum composition depth
+func (e *Engine) SetMaxDepth(depth int) {
+	if depth > 0 {
+		e.maxDepth = depth
+	}
 }
 
 // Validate runs the full validation pipeline on a composition
@@ -71,7 +79,7 @@ func (e *Engine) resolveComposition(tree *CompositionTree, resolved map[string]s
 	errors = append(errors, rootErrors...)
 
 	// Resolve children recursively
-	childErrors := e.resolveChildren(tree.Root.Children, "$.root", resolved)
+	childErrors := e.resolveChildren(tree.Root.Children, "$.root", resolved, 1)
 	errors = append(errors, childErrors...)
 
 	return errors
@@ -129,8 +137,17 @@ func (e *Engine) resolveInstance(inst *PrimitiveInstance, jsonPath string, resol
 	return errors
 }
 
-func (e *Engine) resolveChildren(children []ChildAssignment, parentPath string, resolved map[string]string) []ValidationError {
+func (e *Engine) resolveChildren(children []ChildAssignment, parentPath string, resolved map[string]string, depth int) []ValidationError {
 	var errors []ValidationError
+
+	if depth > e.maxDepth {
+		errors = append(errors, ValidationError{
+			Code:    "MAX_DEPTH_EXCEEDED",
+			Path:    parentPath,
+			Message: fmt.Sprintf("Composition exceeds maximum depth of %d", e.maxDepth),
+		})
+		return errors
+	}
 
 	for i, child := range children {
 		childPath := fmt.Sprintf("%s.children[%d]", parentPath, i)
@@ -149,7 +166,7 @@ func (e *Engine) resolveChildren(children []ChildAssignment, parentPath string, 
 
 		// Recurse into grandchildren
 		if len(child.Children) > 0 {
-			grandchildErrors := e.resolveChildren(child.Children, childPath, resolved)
+			grandchildErrors := e.resolveChildren(child.Children, childPath, resolved, depth+1)
 			errors = append(errors, grandchildErrors...)
 		}
 	}
@@ -163,7 +180,7 @@ func (e *Engine) checkConstraints(tree *CompositionTree) []ValidationError {
 
 	// Count instances of each primitive
 	instanceCounts := make(map[string]int)
-	e.countInstances(&tree.Root, instanceCounts)
+	e.countInstances(&tree.Root, instanceCounts, 0)
 
 	// Check root primitive constraints
 	rootDef, ok := e.registry.Get(tree.Root.Primitive)
@@ -185,7 +202,7 @@ func (e *Engine) checkConstraints(tree *CompositionTree) []ValidationError {
 	}
 
 	// Check children constraints
-	childErrors := e.checkChildConstraints(tree.Root.Children, &tree.Root, "$.root", instanceCounts, tree)
+	childErrors := e.checkChildConstraints(tree.Root.Children, &tree.Root, "$.root", instanceCounts, tree, 1)
 	errors = append(errors, childErrors...)
 
 	// Check conflicts globally
@@ -195,8 +212,12 @@ func (e *Engine) checkConstraints(tree *CompositionTree) []ValidationError {
 	return errors
 }
 
-func (e *Engine) checkChildConstraints(children []ChildAssignment, parent *PrimitiveInstance, parentPath string, counts map[string]int, tree *CompositionTree) []ValidationError {
+func (e *Engine) checkChildConstraints(children []ChildAssignment, parent *PrimitiveInstance, parentPath string, counts map[string]int, tree *CompositionTree, depth int) []ValidationError {
 	var errors []ValidationError
+
+	if depth > e.maxDepth {
+		return errors // already caught in resolveChildren
+	}
 
 	parentDef, _ := e.registry.Get(parent.Primitive)
 
@@ -285,7 +306,7 @@ func (e *Engine) checkChildConstraints(children []ChildAssignment, parent *Primi
 			InstanceID: child.InstanceID,
 		}
 		if len(child.Children) > 0 {
-			grandchildErrors := e.checkChildConstraints(child.Children, childInst, childPath, counts, tree)
+			grandchildErrors := e.checkChildConstraints(child.Children, childInst, childPath, counts, tree, depth+1)
 			errors = append(errors, grandchildErrors...)
 		}
 	}
@@ -316,14 +337,17 @@ func (e *Engine) checkChildConstraints(children []ChildAssignment, parent *Primi
 	return errors
 }
 
-func (e *Engine) countInstances(inst *PrimitiveInstance, counts map[string]int) {
+func (e *Engine) countInstances(inst *PrimitiveInstance, counts map[string]int, depth int) {
+	if depth > e.maxDepth {
+		return
+	}
 	counts[inst.Primitive]++
 	for _, child := range inst.Children {
 		childInst := &PrimitiveInstance{
 			Primitive: child.Primitive,
 			Children:  child.Children,
 		}
-		e.countInstances(childInst, counts)
+		e.countInstances(childInst, counts, depth+1)
 	}
 }
 
