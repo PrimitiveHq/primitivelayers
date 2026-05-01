@@ -51,7 +51,7 @@ Define atomic UI, logic, and data primitives with schemas and constraints. Valid
 
 ### Prerequisites
 
-- **Go 1.22+** (for the server and CLI)
+- **Go 1.23+** (for the server and CLI)
 - **Node.js 18+** (for the TypeScript SDK, optional)
 
 ### Build Everything
@@ -93,7 +93,6 @@ go build -o bin/pl ./cmd/pl/
 primitivelayers/
 ├── cmd/
 │   ├── pl/                  # CLI tool (init, validate, serve, version)
-│   ├── cli/                 # Alternative CLI entry point
 │   └── server/              # Standalone HTTP server
 ├── internal/
 │   ├── api/                 # Main router and registry handlers
