@@ -12,7 +12,8 @@ const (
 	PrimitiveTypeComposite PrimitiveType = "composite"
 )
 
-// Primitive is the core building block that developers define.
+// Primitive is the internal domain type used by the persistence and composition engine.
+// For the public SDK type, see pkg/primitives.Primitive and docs/architecture.md#dual-model-system.
 type Primitive struct {
 	ID          string                  `json:"id"`
 	Name        string                  `json:"name"`
