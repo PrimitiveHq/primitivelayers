@@ -47,7 +47,10 @@ func validatePrimitives(strict, jsonOutput bool) error {
 
 	if len(files) == 0 {
 		// Also check current directory
-		files, _ = filepath.Glob("*.json")
+		files, err = filepath.Glob("*.json")
+		if err != nil {
+			log.Printf("Warning: glob pattern error for *.json: %s", err)
+		}
 		log.Printf("Searching for primitives in *.json: found %d files", len(files))
 		if len(files) == 0 {
 			fmt.Println("No primitive definition files found.")
