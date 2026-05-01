@@ -1,4 +1,4 @@
-.PHONY: all build test lint clean serve docker-build sdk-build sdk-test help
+.PHONY: all build test lint clean serve docker-build sdk-build sdk-test fmt help
 
 # Default target
 all: build test
@@ -15,8 +15,12 @@ test: ## Run all Go tests
 test-short: ## Run Go tests without verbose output
 	go test ./... -race
 
-lint: ## Run Go linter
+fmt: ## Format Go source files
+	gofmt -s -w .
+
+lint: ## Run Go linters (go vet + golangci-lint if available)
 	go vet ./...
+	@which golangci-lint > /dev/null 2>&1 && golangci-lint run || echo "golangci-lint not installed — skipping (install: https://golangci-lint.run/welcome/install/)"
 
 clean: ## Clean build artifacts
 	rm -rf bin/ dist/
