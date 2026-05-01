@@ -122,7 +122,14 @@ func runServe(host string, port int) error {
 	fmt.Printf("└─ %d primitives loaded\n\n", loaded)
 	fmt.Println("Listening... (press Ctrl+C to stop)")
 
-	httpSrv := &http.Server{Addr: addr, Handler: r}
+	httpSrv := &http.Server{
+		Addr:              addr,
+		Handler:           r,
+		ReadTimeout:       15 * time.Second,
+		ReadHeaderTimeout: 5 * time.Second,
+		WriteTimeout:      15 * time.Second,
+		IdleTimeout:       60 * time.Second,
+	}
 
 	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
 	defer stop()

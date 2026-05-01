@@ -51,7 +51,14 @@ func main() {
 	log.Printf("ExampleDashboard running at http://localhost%s", addr)
 	log.Printf("Discovery: http://localhost%s/.well-known/primitivelayers/discover", addr)
 
-	httpSrv := &http.Server{Addr: addr, Handler: r}
+	httpSrv := &http.Server{
+		Addr:              addr,
+		Handler:           r,
+		ReadTimeout:       15 * time.Second,
+		ReadHeaderTimeout: 5 * time.Second,
+		WriteTimeout:      15 * time.Second,
+		IdleTimeout:       60 * time.Second,
+	}
 
 	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
 	defer stop()

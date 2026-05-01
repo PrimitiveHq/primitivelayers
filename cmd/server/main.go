@@ -63,7 +63,14 @@ func main() {
 	addr := fmt.Sprintf(":%d", *port)
 	log.Printf("PrimitiveLayers server listening on %s (%d primitives loaded)", addr, reg.Count())
 
-	httpSrv := &http.Server{Addr: addr, Handler: r}
+	httpSrv := &http.Server{
+		Addr:              addr,
+		Handler:           r,
+		ReadTimeout:       15 * time.Second,
+		ReadHeaderTimeout: 5 * time.Second,
+		WriteTimeout:      15 * time.Second,
+		IdleTimeout:       60 * time.Second,
+	}
 
 	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
 	defer stop()
