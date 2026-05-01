@@ -1,0 +1,60 @@
+name: Bug Report
+description: Report a bug or unexpected behavior
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting a bug! Please fill out the sections below.
+  - type: textarea
+    id: description
+    attributes:
+      label: Describe the bug
+      description: A clear description of the issue.
+    validations:
+      required: true
+  - type: textarea
+    id: reproduce
+    attributes:
+      label: Steps to reproduce
+      description: Minimal steps to reproduce the behavior.
+      placeholder: |
+        1. Run `pl validate ...`
+        2. See error ...
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected behavior
+      description: What you expected to happen.
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: Actual behavior
+      description: What actually happened (include error messages / logs).
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: PrimitiveLayers version
+      placeholder: "e.g. 0.1.0 or commit hash"
+    validations:
+      required: false
+  - type: input
+    id: os
+    attributes:
+      label: OS / environment
+      placeholder: "e.g. macOS 14, Ubuntu 22.04, Docker"
+    validations:
+      required: false
+  - type: textarea
+    id: context
+    attributes:
+      label: Additional context
+      description: Any other information (screenshots, config files, etc.)
+    validations:
+      required: false
