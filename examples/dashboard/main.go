@@ -2,10 +2,13 @@ package main
 
 import (
 	"context"
+	"encoding/json"
 	"fmt"
 	"log"
 	"net/http"
+	"os"
 	"os/signal"
+	"path/filepath"
 	"syscall"
 	"time"
 
@@ -17,7 +20,15 @@ import (
 func main() {
 	reg := primitives.NewRegistry()
 
-	registerDashboardPrimitives(reg)
+	// Try loading primitives from JSON files first
+	loaded := loadPrimitivesFromJSON(reg)
+	if loaded == 0 {
+		// Fall back to hardcoded primitives
+		registerDashboardPrimitives(reg)
+		log.Printf("Loaded %d hardcoded primitives (no JSON files found in primitives/)", reg.Count())
+	} else {
+		log.Printf("Loaded %d primitives from JSON files", loaded)
+	}
 
 	srv := server.New(server.Config{
 		AppName:        "ExampleDashboard",
@@ -65,6 +76,38 @@ func main() {
 			log.Fatal(err)
 		}
 	}
+}
+
+func loadPrimitivesFromJSON(reg *primitives.Registry) int {
+	files, err := filepath.Glob("primitives/*.json")
+	if err != nil {
+		log.Printf("Warning: glob error for primitives/*.json: %s", err)
+		return 0
+	}
+
+	loaded := 0
+	for _, file := range files {
+		data, err := os.ReadFile(file)
+		if err != nil {
+			log.Printf("Warning: could not read %s: %s", file, err)
+			continue
+		}
+
+		var p primitives.Primitive
+		if err := json.Unmarshal(data, &p); err != nil {
+			log.Printf("Warning: could not parse %s: %s", file, err)
+			continue
+		}
+
+		if errs := p.Validate(); len(errs) > 0 {
+			log.Printf("Warning: %s has validation errors, skipping", file)
+			continue
+		}
+
+		reg.Register(&p)
+		loaded++
+	}
+	return loaded
 }
 
 func registerDashboardPrimitives(reg *primitives.Registry) {
