@@ -1,7 +1,13 @@
 package composition
 
+// Deprecated: use internal/compose for the active composition engine.
+// This file provides tree-based validation helpers used by internal/api and
+// internal/discovery.
+
 import (
 	"fmt"
+	"strconv"
+	"strings"
 
 	"github.com/primitivelayers/primitivelayers/internal/model"
 )
@@ -111,16 +117,28 @@ func CheckComposability(prim *model.Primitive, comp *model.Composition, path str
 }
 
 // VersionCompatible returns true if the requested version is compatible with
-// the available version using simple prefix matching (major.minor).
+// the available version by comparing major version numbers.
 func VersionCompatible(requested, available string) bool {
 	if requested == "" || requested == available {
 		return true
 	}
-	// Simple: same major version is compatible
-	if len(requested) > 0 && len(available) > 0 {
-		return requested[0] == available[0]
+	reqMajor, reqOk := parseMajorVersion(requested)
+	avMajor, avOk := parseMajorVersion(available)
+	if reqOk && avOk {
+		return reqMajor == avMajor
 	}
 	return false
+}
+
+// parseMajorVersion extracts the major version number from a semver string.
+func parseMajorVersion(v string) (int, bool) {
+	v = strings.TrimPrefix(v, "v")
+	parts := strings.SplitN(v, ".", 2)
+	n, err := strconv.Atoi(parts[0])
+	if err != nil {
+		return 0, false
+	}
+	return n, true
 }
 
 func compositionContains(children []model.CompositionChild, primitiveID string) bool {
