@@ -123,7 +123,7 @@ func validatePrimitives(strict, jsonOutput bool) error {
 	}
 
 	if jsonOutput {
-		output, _ := json.MarshalIndent(map[string]interface{}{
+		output, err := json.MarshalIndent(map[string]interface{}{
 			"results": results,
 			"summary": map[string]interface{}{
 				"total":   totalValid + totalInvalid,
@@ -131,6 +131,9 @@ func validatePrimitives(strict, jsonOutput bool) error {
 				"invalid": totalInvalid,
 			},
 		}, "", "  ")
+		if err != nil {
+			return fmt.Errorf("failed to marshal JSON output: %w", err)
+		}
 		fmt.Println(string(output))
 	} else {
 		fmt.Printf("\n%d of %d primitives valid.\n", totalValid, totalValid+totalInvalid)
@@ -157,12 +160,15 @@ func validateComposition(file string, strict, jsonOutput bool) error {
 	// Basic structure validation
 	if _, ok := composition["root"]; !ok {
 		if jsonOutput {
-			output, _ := json.MarshalIndent(map[string]interface{}{
+			output, err := json.MarshalIndent(map[string]interface{}{
 				"valid": false,
 				"errors": []map[string]interface{}{
 					{"code": "MISSING_ROOT", "message": "Composition must have a 'root' field"},
 				},
 			}, "", "  ")
+			if err != nil {
+				return fmt.Errorf("failed to marshal JSON output: %w", err)
+			}
 			fmt.Println(string(output))
 		} else {
 			fmt.Println("✗ Composition is missing required 'root' field")
@@ -171,10 +177,13 @@ func validateComposition(file string, strict, jsonOutput bool) error {
 	}
 
 	if jsonOutput {
-		output, _ := json.MarshalIndent(map[string]interface{}{
+		output, err := json.MarshalIndent(map[string]interface{}{
 			"valid":    true,
 			"warnings": []interface{}{},
 		}, "", "  ")
+		if err != nil {
+			return fmt.Errorf("failed to marshal JSON output: %w", err)
+		}
 		fmt.Println(string(output))
 	} else {
 		fmt.Printf("✓ Composition %s — structurally valid\n", file)
