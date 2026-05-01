@@ -6,8 +6,11 @@ Thank you for your interest in contributing! This guide covers the workflow, con
 
 1. Fork and clone the repository.
 2. Install prerequisites: **Go 1.23+** and **Node.js 18+** (for the TypeScript SDK).
-3. Copy `.env.example` to `.env` and adjust if needed.
-4. Run `make build-all && make test-all` to verify everything works.
+3. Run the one-command setup:
+   ```bash
+   make setup
+   ```
+   This copies `.env.example` → `.env` (if not present), installs git hooks, and builds everything.
 
 ## Development Workflow
 
@@ -16,11 +19,9 @@ Thank you for your interest in contributing! This guide covers the workflow, con
    git checkout -b feature/my-feature
    ```
 2. Make your changes with tests.
-3. Run the full check suite:
+3. Run the full quality check before pushing:
    ```bash
-   make fmt          # Format Go code
-   make lint         # Run linters
-   make test-all     # Run Go + TypeScript tests
+   make check     # fmt + lint + all tests
    ```
 4. Commit with a clear, descriptive message (see below).
 5. Push and open a pull request against `main`.
