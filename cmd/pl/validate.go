@@ -43,7 +43,9 @@ func validatePrimitives(strict, jsonOutput bool) error {
 		return err
 	}
 
-	log.Printf("Searching for primitives in src/primitives/*.json: found %d files", len(files))
+	if verbose {
+		log.Printf("Searching for primitives in src/primitives/*.json: found %d files", len(files))
+	}
 
 	if len(files) == 0 {
 		// Also check current directory
@@ -51,7 +53,9 @@ func validatePrimitives(strict, jsonOutput bool) error {
 		if err != nil {
 			log.Printf("Warning: glob pattern error for *.json: %s", err)
 		}
-		log.Printf("Searching for primitives in *.json: found %d files", len(files))
+		if verbose {
+			log.Printf("Fallback: searching for primitives in *.json: found %d files", len(files))
+		}
 		if len(files) == 0 {
 			fmt.Println("No primitive definition files found.")
 			fmt.Println("Run 'pl init' to create a new project, or ensure you're in a PrimitiveLayers project directory.")

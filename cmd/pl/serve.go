@@ -46,10 +46,16 @@ func runServe(host string, port int) error {
 	if err != nil {
 		log.Printf("Warning: glob pattern error for src/primitives/*.json: %s", err)
 	}
+	if verbose {
+		log.Printf("Loading primitives from src/primitives/*.json: found %d files", len(files))
+	}
 	if len(files) == 0 {
 		files, err = filepath.Glob("*.json")
 		if err != nil {
 			log.Printf("Warning: glob pattern error for *.json: %s", err)
+		}
+		if verbose {
+			log.Printf("Fallback: loading primitives from *.json: found %d files", len(files))
 		}
 	}
 
@@ -74,6 +80,9 @@ func runServe(host string, port int) error {
 
 		reg.Register(&p)
 		loaded++
+		if verbose {
+			log.Printf("Registered %s v%s from %s", p.ID, p.Version, file)
+		}
 	}
 
 	// Load project config
@@ -102,6 +111,10 @@ func runServe(host string, port int) error {
 	r.Mount("/.well-known/primitivelayers", srv.Handler())
 
 	addr := fmt.Sprintf("%s:%d", host, port)
+
+	if verbose {
+		log.Printf("Starting server on %s", addr)
+	}
 
 	fmt.Println("PrimitiveLayers Dev Server")
 	fmt.Printf("├─ Discovery: http://%s/.well-known/primitivelayers/discover\n", addr)
