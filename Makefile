@@ -1,12 +1,16 @@
-.PHONY: all build test lint clean serve docker-build sdk-build sdk-test fmt help test-cover setup-hooks
+.PHONY: all build test lint clean serve docker-build sdk-build sdk-test fmt help test-cover setup-hooks setup check
 
 # Default target
 all: build test
 
+# Version injection
+VERSION ?= $(shell git describe --tags --always --dirty 2>/dev/null || echo "dev")
+LDFLAGS := -ldflags "-X main.version=$(VERSION)"
+
 # Go targets
 build: ## Build the CLI and example dashboard
 	@mkdir -p bin
-	go build -o bin/pl ./cmd/pl/
+	go build $(LDFLAGS) -o bin/pl ./cmd/pl/
 	go build -o bin/dashboard ./examples/dashboard/
 
 test: ## Run all Go tests
