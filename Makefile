@@ -80,3 +80,16 @@ setup-hooks: ## Install git pre-commit hook for fmt + lint
 	@printf '#!/bin/sh\nset -e\nmake fmt\nmake lint\n' > .git/hooks/pre-commit
 	@chmod +x .git/hooks/pre-commit
 	@echo "Pre-commit hook installed (.git/hooks/pre-commit)"
+
+setup: ## One-command project setup for new contributors
+	@test -f .env || (cp .env.example .env && echo "Created .env from .env.example")
+	@test -f .env && echo ".env already exists — skipping copy" || true
+	$(MAKE) setup-hooks
+	$(MAKE) build-all
+	@echo ""
+	@echo "✅ Setup complete! Next steps:"
+	@echo "  make test-all    — run the full test suite"
+	@echo "  make serve-dev   — start the dev server"
+	@echo "  make help        — see all available targets"
+
+check: fmt lint test-all ## Run full quality suite (fmt + lint + tests) before opening a PR
