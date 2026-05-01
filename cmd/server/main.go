@@ -26,7 +26,10 @@ func main() {
 	reg := primitives.NewRegistry()
 
 	// Load primitives from directory
-	files, _ := filepath.Glob(filepath.Join(*primitivesDir, "*.json"))
+	files, err := filepath.Glob(filepath.Join(*primitivesDir, "*.json"))
+	if err != nil {
+		log.Printf("Warning: glob pattern error for %s/*.json: %s", *primitivesDir, err)
+	}
 	for _, file := range files {
 		data, err := os.ReadFile(file)
 		if err != nil {
