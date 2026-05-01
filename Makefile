@@ -82,8 +82,7 @@ setup-hooks: ## Install git pre-commit hook for fmt + lint
 	@echo "Pre-commit hook installed (.git/hooks/pre-commit)"
 
 setup: ## One-command project setup for new contributors
-	@test -f .env || (cp .env.example .env && echo "Created .env from .env.example")
-	@test -f .env && echo ".env already exists — skipping copy" || true
+	@if [ ! -f .env ]; then cp .env.example .env && echo "Created .env from .env.example"; else echo ".env already exists — skipping copy"; fi
 	$(MAKE) setup-hooks
 	$(MAKE) build-all
 	@echo ""
