@@ -66,6 +66,30 @@ chore: upgrade Go dependencies
 - Use GitHub Issues for bug reports and feature requests.
 - Include reproduction steps, expected vs actual behavior, and environment details.
 
+## Troubleshooting
+
+### Port already in use
+
+If the dev server fails with "address already in use", specify a different port:
+
+```bash
+make serve-dev                # default: 4200
+go run ./cmd/pl/ serve --port 4201
+```
+
+### No primitive definition files found
+
+The CLI looks for JSON files in `src/primitives/` then falls back to the current directory. Make sure you're running commands from a PrimitiveLayers project root, or run `pl init` to scaffold one.
+
+### golangci-lint not installed
+
+`make lint` will print a warning and continue if `golangci-lint` is not installed. To install it:
+
+```bash
+# See https://golangci-lint.run/welcome/install/
+go install github.com/golangci/golangci-lint/cmd/golangci-lint@latest
+```
+
 ## License
 
 By contributing, you agree that your contributions will be licensed under the [MIT License](LICENSE).
