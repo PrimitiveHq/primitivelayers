@@ -1,12 +1,16 @@
 package main
 
 import (
+	"context"
 	"encoding/json"
 	"fmt"
 	"log"
 	"net/http"
 	"os"
+	"os/signal"
 	"path/filepath"
+	"syscall"
+	"time"
 
 	"github.com/go-chi/chi/v5"
 	"github.com/primitivelayers/primitivelayers/internal/server"
@@ -38,9 +42,15 @@ func runServe(host string, port int) error {
 	// Load primitives from project
 	reg := primitives.NewRegistry()
 
-	files, _ := filepath.Glob("src/primitives/*.json")
+	files, err := filepath.Glob("src/primitives/*.json")
+	if err != nil {
+		log.Printf("Warning: glob pattern error for src/primitives/*.json: %s", err)
+	}
 	if len(files) == 0 {
-		files, _ = filepath.Glob("*.json")
+		files, err = filepath.Glob("*.json")
+		if err != nil {
+			log.Printf("Warning: glob pattern error for *.json: %s", err)
+		}
 	}
 
 	loaded := 0
@@ -97,7 +107,29 @@ func runServe(host string, port int) error {
 	fmt.Printf("├─ Discovery: http://%s/.well-known/primitivelayers/discover\n", addr)
 	fmt.Printf("├─ Primitives: http://%s/.well-known/primitivelayers/primitives\n", addr)
 	fmt.Printf("└─ %d primitives loaded\n\n", loaded)
-	fmt.Println("Listening...")
+	fmt.Println("Listening... (press Ctrl+C to stop)")
 
-	return http.ListenAndServe(addr, r)
+	httpSrv := &http.Server{Addr: addr, Handler: r}
+
+	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
+	defer stop()
+
+	errCh := make(chan error, 1)
+	go func() {
+		if err := httpSrv.ListenAndServe(); err != nil && err != http.ErrServerClosed {
+			errCh <- err
+		}
+		close(errCh)
+	}()
+
+	select {
+	case err := <-errCh:
+		return err
+	case <-ctx.Done():
+		stop()
+		log.Println("Shutting down server...")
+		shutdownCtx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+		defer cancel()
+		return httpSrv.Shutdown(shutdownCtx)
+	}
 }
