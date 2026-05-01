@@ -1,4 +1,4 @@
-.PHONY: all build test lint clean serve docker-build sdk-build sdk-test fmt help
+.PHONY: all build test lint clean serve docker-build sdk-build sdk-test fmt help test-cover setup-hooks
 
 # Default target
 all: build test
@@ -14,6 +14,11 @@ test: ## Run all Go tests
 
 test-short: ## Run Go tests without verbose output
 	go test ./... -race
+
+test-cover: ## Run Go tests with coverage report
+	go test -coverprofile=coverage.out ./...
+	go tool cover -html=coverage.out -o coverage.html
+	@echo "Coverage report: coverage.html"
 
 fmt: ## Format Go source files
 	gofmt -s -w .
@@ -32,6 +37,10 @@ serve: build ## Start the example dashboard server
 
 serve-dev: ## Start the dev server using CLI
 	go run ./cmd/pl/ serve --port 4200
+
+dev: ## Start dev server with auto-reload (requires air: go install github.com/air-verse/air@latest)
+	@which air > /dev/null 2>&1 && air --build.cmd "go build -o bin/pl ./cmd/pl/" --build.bin "./bin/pl serve --port 4200" --build.exclude_dir "sdk,node_modules,bin,dist" || \
+	(echo "air not found. Install it for hot-reload:" && echo "  go install github.com/air-verse/air@latest" && echo "" && echo "Falling back to 'make serve-dev'..." && $(MAKE) serve-dev)
 
 # TypeScript SDK targets
 sdk-install: ## Install TypeScript SDK dependencies
@@ -61,3 +70,9 @@ build-all: build sdk-build ## Build everything (Go + TypeScript)
 
 help: ## Show this help
 	@grep -E '^[a-zA-Z_-]+:.*?## .*$$' $(MAKEFILE_LIST) | sort | awk 'BEGIN {FS = ":.*?## "}; {printf "\033[36m%-20s\033[0m %s\n", $$1, $$2}'
+
+setup-hooks: ## Install git pre-commit hook for fmt + lint
+	@mkdir -p .git/hooks
+	@printf '#!/bin/sh\nset -e\nmake fmt\nmake lint\n' > .git/hooks/pre-commit
+	@chmod +x .git/hooks/pre-commit
+	@echo "Pre-commit hook installed (.git/hooks/pre-commit)"
