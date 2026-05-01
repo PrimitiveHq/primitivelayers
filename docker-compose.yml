@@ -6,7 +6,7 @@ services:
     ports:
       - "8080:8080"
     environment:
-      - PORT=8080
+      - PL_PORT=8080
     healthcheck:
       test: ["CMD", "wget", "-q", "--spider", "http://localhost:8080/.well-known/primitivelayers/health"]
       interval: 10s
