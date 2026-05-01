@@ -145,8 +145,14 @@ func scanPrimitive(row scannable) (*model.Primitive, error) {
 	}
 
 	p.Type = model.PrimitiveType(pType)
-	json.Unmarshal(inputJSON, &p.Input)       //nolint:errcheck
-	json.Unmarshal(outputJSON, &p.Output)     //nolint:errcheck
-	json.Unmarshal(constraintsJSON, &p.Constraints) //nolint:errcheck
+	if err := json.Unmarshal(inputJSON, &p.Input); err != nil {
+		return nil, fmt.Errorf("unmarshal input schema: %w", err)
+	}
+	if err := json.Unmarshal(outputJSON, &p.Output); err != nil {
+		return nil, fmt.Errorf("unmarshal output schema: %w", err)
+	}
+	if err := json.Unmarshal(constraintsJSON, &p.Constraints); err != nil {
+		return nil, fmt.Errorf("unmarshal constraints: %w", err)
+	}
 	return &p, nil
 }
