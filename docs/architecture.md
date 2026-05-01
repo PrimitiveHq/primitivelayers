@@ -81,6 +81,19 @@ All endpoints are served under `/.well-known/primitivelayers/`:
 - `POST /compose/validate` — Composition validation
 - `GET /health` — Health check
 
+## Composition Engines
+
+The project contains two composition validation packages:
+
+| Package | Status | Used By | Type System |
+|---|---|---|---|
+| `internal/compose` | **Active** | `internal/server`, `cmd/pl` | `pkg/primitives` (public SDK types) |
+| `internal/composition` | **Deprecated** | `internal/api`, `internal/discovery` | `internal/model` (internal domain types) |
+
+**`internal/compose`** is the primary engine. It validates composition trees using the public `pkg/primitives.Registry`, supports data pipe validation, constraint checking, and generates composition IDs. New code should use this engine.
+
+**`internal/composition`** is a legacy engine that operates on `internal/model` types. It is retained because `internal/api` and `internal/discovery` depend on `internal/model.Composition` trees. It should not be used in new code.
+
 ## Storage
 
 PrimitiveLayers supports two storage modes:
