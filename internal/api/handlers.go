@@ -1,3 +1,7 @@
+// NOTE: This package is not currently used by any command. See internal/server/
+// for the active discovery server used by cmd/pl and examples/dashboard.
+// This package defines a full REST API combining discovery, composition, and
+// registry endpoints using chi and zap, but no cmd/ entry point wires it up.
 package api
 
 import (

@@ -1,3 +1,6 @@
+// Deprecated: use internal/compose for the active composition engine used by
+// internal/server and cmd/pl. This package is retained for internal/api and
+// internal/discovery which still depend on the model-based composition types.
 package composition
 
 import (
@@ -13,6 +16,7 @@ type PrimitiveResolver interface {
 	GetPrimitiveVersion(id, version string) (*model.Primitive, bool)
 }
 
+// Deprecated: use compose.Engine from internal/compose instead.
 // Engine validates and processes compositions.
 type Engine struct {
 	resolver  PrimitiveResolver

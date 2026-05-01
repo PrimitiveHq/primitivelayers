@@ -1,3 +1,5 @@
+// NOTE: This package is not currently used by any command. See internal/server/
+// for the active discovery server used by cmd/pl and examples/dashboard.
 package discovery
 
 import (
