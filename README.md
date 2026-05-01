@@ -4,6 +4,7 @@
 
 Define atomic UI, logic, and data primitives with schemas and constraints. Validate compositions against rules. Serve everything over a standards-based discovery protocol. Let AI agents safely compose interfaces by querying what's available, what's allowed, and what's valid.
 
+[![CI](https://github.com/primitivelayers/primitivelayers/actions/workflows/ci.yml/badge.svg)](https://github.com/primitivelayers/primitivelayers/actions/workflows/ci.yml)
 [![Go](https://img.shields.io/badge/Go-1.23-00ADD8?logo=go)](https://go.dev)
 [![TypeScript](https://img.shields.io/badge/TypeScript-SDK-3178C6?logo=typescript)](https://www.typescriptlang.org)
 [![License](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
