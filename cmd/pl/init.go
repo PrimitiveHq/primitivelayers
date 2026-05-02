@@ -71,7 +71,10 @@ func runInit(name, template, sdk string, noGit bool) error {
 		},
 	}
 
-	configBytes, _ := json.MarshalIndent(config, "", "  ")
+	configBytes, err := json.MarshalIndent(config, "", "  ")
+	if err != nil {
+		return fmt.Errorf("failed to marshal config: %w", err)
+	}
 	if err := os.WriteFile(filepath.Join(name, "pl.config.json"), configBytes, 0644); err != nil {
 		return err
 	}
@@ -85,7 +88,10 @@ func runInit(name, template, sdk string, noGit bool) error {
 		examplePrimitive = createBasicExample()
 	}
 
-	primBytes, _ := json.MarshalIndent(examplePrimitive, "", "  ")
+	primBytes, err := json.MarshalIndent(examplePrimitive, "", "  ")
+	if err != nil {
+		return fmt.Errorf("failed to marshal example primitive: %w", err)
+	}
 	if err := os.WriteFile(filepath.Join(name, "src/primitives/example.json"), primBytes, 0644); err != nil {
 		return err
 	}
