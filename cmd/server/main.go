@@ -10,6 +10,7 @@ import (
 	"os"
 	"os/signal"
 	"path/filepath"
+	"strings"
 	"syscall"
 	"time"
 
@@ -24,12 +25,18 @@ func main() {
 	primitivesDir := flag.String("primitives", ".", "Directory containing primitive JSON files")
 	flag.Parse()
 
+	// Validate primitives directory to prevent path traversal
+	cleanDir := filepath.Clean(*primitivesDir)
+	if strings.Contains(cleanDir, "..") {
+		log.Fatal("Error: --primitives path must not contain '..'")
+	}
+
 	reg := primitives.NewRegistry()
 
 	// Load primitives from directory
-	files, err := filepath.Glob(filepath.Join(*primitivesDir, "*.json"))
+	files, err := filepath.Glob(filepath.Join(cleanDir, "*.json"))
 	if err != nil {
-		log.Printf("Warning: glob pattern error for %s/*.json: %s", *primitivesDir, err)
+		log.Printf("Warning: glob pattern error for %s/*.json: %s", cleanDir, err)
 	}
 	for _, file := range files {
 		data, err := os.ReadFile(file)
