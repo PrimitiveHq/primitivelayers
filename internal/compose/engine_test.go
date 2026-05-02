@@ -1,6 +1,7 @@
 package compose
 
 import (
+	"context"
 	"testing"
 
 	"github.com/primitivelayers/primitivelayers/pkg/primitives"
@@ -109,7 +110,7 @@ func TestValidateValidComposition(t *testing.T) {
 	reg := setupTestRegistry()
 	engine := NewEngine(reg)
 
-	result := engine.Validate(ValidateRequest{
+	result := engine.Validate(context.Background(), ValidateRequest{
 		Composition: CompositionTree{
 			Root: PrimitiveInstance{
 				Primitive: "layout-grid",
@@ -139,7 +140,7 @@ func TestValidateUnknownPrimitive(t *testing.T) {
 	reg := setupTestRegistry()
 	engine := NewEngine(reg)
 
-	result := engine.Validate(ValidateRequest{
+	result := engine.Validate(context.Background(), ValidateRequest{
 		Composition: CompositionTree{
 			Root: PrimitiveInstance{
 				Primitive: "nonexistent-widget",
@@ -157,7 +158,7 @@ func TestValidateAllowedInConstraint(t *testing.T) {
 	engine := NewEngine(reg)
 
 	// metric-card not allowed in data-source (only layout-* and dashboard-*)
-	result := engine.Validate(ValidateRequest{
+	result := engine.Validate(context.Background(), ValidateRequest{
 		Composition: CompositionTree{
 			Root: PrimitiveInstance{
 				Primitive: "data-source",
@@ -186,7 +187,7 @@ func TestValidateConflicts(t *testing.T) {
 	reg := setupTestRegistry()
 	engine := NewEngine(reg)
 
-	result := engine.Validate(ValidateRequest{
+	result := engine.Validate(context.Background(), ValidateRequest{
 		Composition: CompositionTree{
 			Root: PrimitiveInstance{
 				Primitive: "layout-grid",
@@ -212,7 +213,7 @@ func TestValidateDataPipes(t *testing.T) {
 	reg := setupTestRegistry()
 	engine := NewEngine(reg)
 
-	result := engine.Validate(ValidateRequest{
+	result := engine.Validate(context.Background(), ValidateRequest{
 		Composition: CompositionTree{
 			Root: PrimitiveInstance{
 				Primitive:  "data-source",
@@ -249,7 +250,7 @@ func TestValidateInvalidDataPipe(t *testing.T) {
 	reg := setupTestRegistry()
 	engine := NewEngine(reg)
 
-	result := engine.Validate(ValidateRequest{
+	result := engine.Validate(context.Background(), ValidateRequest{
 		Composition: CompositionTree{
 			Root: PrimitiveInstance{
 				Primitive:  "layout-grid",
@@ -283,7 +284,7 @@ func TestValidateMinChildren(t *testing.T) {
 	engine := NewEngine(reg)
 
 	// layout-grid requires at least 1 child
-	result := engine.Validate(ValidateRequest{
+	result := engine.Validate(context.Background(), ValidateRequest{
 		Composition: CompositionTree{
 			Root: PrimitiveInstance{
 				Primitive: "layout-grid",
