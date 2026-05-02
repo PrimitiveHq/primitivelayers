@@ -74,7 +74,9 @@ func (s *Server) Handler() chi.Router {
 			w.Header().Set("Access-Control-Allow-Headers", "Content-Type, Authorization")
 			w.Header().Set("X-Content-Type-Options", "nosniff")
 			w.Header().Set("X-Frame-Options", "DENY")
+			w.Header().Set("Strict-Transport-Security", "max-age=63072000; includeSubDomains")
 			if r.Method == "OPTIONS" {
+				w.Header().Set("Access-Control-Max-Age", "86400")
 				w.WriteHeader(http.StatusOK)
 				return
 			}
@@ -363,6 +365,7 @@ func (s *Server) handleGetPrimitiveConstraints(w http.ResponseWriter, r *http.Re
 }
 
 func (s *Server) handleValidateComposition(w http.ResponseWriter, r *http.Request) {
+	w.Header().Set("Cache-Control", "no-store")
 	r.Body = http.MaxBytesReader(w, r.Body, 1<<20) // 1 MB limit
 	var req compose.ValidateRequest
 	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {

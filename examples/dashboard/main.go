@@ -44,6 +44,7 @@ func main() {
 	// Serve a simple landing page
 	r.Get("/", func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "text/html")
+		w.Header().Set("Content-Security-Policy", "default-src 'self'; style-src 'unsafe-inline'")
 		fmt.Fprint(w, dashboardHTML)
 	})
 
