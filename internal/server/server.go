@@ -188,6 +188,11 @@ func (s *Server) handleListPrimitives(w http.ResponseWriter, r *http.Request) {
 
 	// Filter by kind if specified
 	kindFilter := r.URL.Query().Get("kind")
+	if len(kindFilter) > 256 {
+		w.WriteHeader(http.StatusBadRequest)
+		respondJSON(w, map[string]string{"error": "kind parameter too long"})
+		return
+	}
 	if kindFilter != "" {
 		filtered := make([]*primitives.Primitive, 0)
 		for _, p := range prims {
@@ -200,6 +205,11 @@ func (s *Server) handleListPrimitives(w http.ResponseWriter, r *http.Request) {
 
 	// Filter by intent if specified
 	intentFilter := r.URL.Query().Get("intent")
+	if len(intentFilter) > 256 {
+		w.WriteHeader(http.StatusBadRequest)
+		respondJSON(w, map[string]string{"error": "intent parameter too long"})
+		return
+	}
 	if intentFilter != "" {
 		filtered := make([]*primitives.Primitive, 0)
 		for _, p := range prims {
