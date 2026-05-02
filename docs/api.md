@@ -102,6 +102,14 @@ Get full primitive definition.
 
 Get primitive JSON schema.
 
+**Response** `200 OK`: Returns the JSON schema object for the primitive.
+
+**Response** `404 Not Found`:
+
+```json
+{ "error": "primitive not found" }
+```
+
 ### `GET /primitives/{id}/versions`
 
 Get version history for a primitive.
@@ -115,6 +123,12 @@ Get version history for a primitive.
     { "version": "1.2.0", "deprecated": false }
   ]
 }
+```
+
+**Response** `404 Not Found`:
+
+```json
+{ "error": "primitive not found" }
 ```
 
 ## Constraints
@@ -139,6 +153,24 @@ Get all primitive constraints.
 ### `GET /constraints/{id}`
 
 Get constraints for a specific primitive.
+
+**Response** `200 OK`:
+
+```json
+{
+  "id": "metric-card",
+  "constraints": {
+    "allowed_in": ["layout-*", "dashboard-*"],
+    "max_instances": 20
+  }
+}
+```
+
+**Response** `404 Not Found`:
+
+```json
+{ "error": "primitive not found" }
+```
 
 ## Composition
 
@@ -181,6 +213,85 @@ Validate a composition tree against registered primitives.
   "composition_id": "comp_a1b2c3d4"
 }
 ```
+
+**Response** `200 OK` (validation failure — unknown primitive):
+
+```json
+{
+  "valid": false,
+  "errors": [
+    {
+      "code": "UNKNOWN_PRIMITIVE",
+      "path": "$.root",
+      "message": "Primitive \"nonexistent-widget\" is not registered",
+      "primitive": "nonexistent-widget",
+      "suggestion": "Register the primitive before using it in a composition"
+    }
+  ],
+  "warnings": []
+}
+```
+
+**Response** `200 OK` (validation failure — constraint violation):
+
+```json
+{
+  "valid": false,
+  "errors": [
+    {
+      "code": "CONSTRAINT_VIOLATION",
+      "path": "$.root.children[0]",
+      "message": "Primitive \"metric-card\" is not allowed inside \"data-source\"",
+      "primitive": "metric-card",
+      "constraint": "allowed_in",
+      "suggestion": "Place \"metric-card\" inside one of: layout-*, dashboard-*"
+    }
+  ],
+  "warnings": []
+}
+```
+
+**Response** `200 OK` (validation failure — conflict):
+
+```json
+{
+  "valid": false,
+  "errors": [
+    {
+      "code": "CONFLICT",
+      "path": "$",
+      "message": "Primitive \"legacy-chart\" conflicts with \"timeseries-chart\"",
+      "primitive": "legacy-chart",
+      "constraint": "conflicts_with",
+      "suggestion": "Remove either \"legacy-chart\" or \"timeseries-chart\" from the composition"
+    }
+  ],
+  "warnings": []
+}
+```
+
+**Response** `400 Bad Request`:
+
+```json
+{ "error": "invalid request body" }
+```
+
+### Error Code Reference
+
+| Code | Description |
+|---|---|
+| `UNKNOWN_PRIMITIVE` | Referenced primitive is not registered |
+| `MISSING_PRIMITIVE` | Primitive ID field is empty |
+| `MAX_DEPTH_EXCEEDED` | Composition tree exceeds maximum nesting depth |
+| `MAX_PRIMITIVES_EXCEEDED` | Total primitive instances exceed configured limit |
+| `MAX_INSTANCES_EXCEEDED` | A single primitive type exceeds its `max_instances` constraint |
+| `CONSTRAINT_VIOLATION` | A composition constraint (`allowed_in`, `can_contain`, `requires`, `min_children`, `max_children`) was violated |
+| `CONFLICT` | Two incompatible primitives are used in the same composition |
+| `INVALID_PIPE` | A data pipe references a non-existent instance |
+| `INVALID_PORT` | A data pipe references a non-existent port |
+| `INVALID_TRANSFORM_TYPE` | Unknown transform type in a data pipe |
+| `EXPRESSION_TOO_LONG` | Transform expression exceeds 1024 characters |
+| `CANCELLED` | Validation was cancelled via context |
 
 ## Health
 
