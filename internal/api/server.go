@@ -34,6 +34,8 @@ func NewServer(logger *zap.Logger, reg *registry.Service) *Server {
 
 	r := chi.NewRouter()
 	r.Use(middleware.RequestID)
+	// WARNING: RealIP trusts X-Forwarded-For/X-Real-IP headers. Only safe
+	// behind a trusted reverse proxy that overwrites these headers.
 	r.Use(middleware.RealIP)
 	r.Use(middleware.Recoverer)
 	r.Use(middleware.Heartbeat("/healthz"))
@@ -57,7 +59,7 @@ func NewServer(logger *zap.Logger, reg *registry.Service) *Server {
 	// Health
 	r.Get("/health", func(w http.ResponseWriter, _ *http.Request) {
 		w.Header().Set("Content-Type", "application/json")
-		w.Write([]byte(`{"status":"ok"}`)) //nolint:errcheck
+		w.Write([]byte(`{"status":"ok"}`)) //nolint:errcheck // health endpoint best-effort
 	})
 
 	return &Server{
