@@ -53,9 +53,14 @@ func (h *Handlers) PublishSet(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	if set.ID == "" || set.PublisherID == "" || set.Name == "" || set.Version == "" {
+		respondJSON(w, http.StatusBadRequest, map[string]string{"error": "id, publisher_id, name, and version are required"})
+		return
+	}
+
 	if err := h.registry.PublishSet(&set); err != nil {
 		h.logger.Error("publish set failed", zap.Error(err))
-		respondJSON(w, http.StatusUnprocessableEntity, map[string]string{"error": err.Error()})
+		respondJSON(w, http.StatusUnprocessableEntity, map[string]string{"error": "failed to publish primitive set"})
 		return
 	}
 
