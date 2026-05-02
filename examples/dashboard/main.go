@@ -2,6 +2,8 @@ package main
 
 import (
 	"context"
+	"crypto/rand"
+	"encoding/base64"
 	"encoding/json"
 	"fmt"
 	"log"
@@ -9,6 +11,7 @@ import (
 	"os"
 	"os/signal"
 	"path/filepath"
+	"strings"
 	"syscall"
 	"time"
 
@@ -43,14 +46,16 @@ func main() {
 
 	// Serve a simple landing page
 	r.Get("/", func(w http.ResponseWriter, r *http.Request) {
+		nonce := generateNonce()
 		w.Header().Set("Content-Type", "text/html")
-		w.Header().Set("Content-Security-Policy", "default-src 'self'; style-src 'unsafe-inline'")
-		fmt.Fprint(w, dashboardHTML)
+		w.Header().Set("Content-Security-Policy", fmt.Sprintf("default-src 'self'; style-src 'nonce-%s'", nonce))
+		html := strings.Replace(dashboardHTML, "<style>", fmt.Sprintf(`<style nonce="%s">`, nonce), 1)
+		fmt.Fprint(w, html)
 	})
 
 	addr := "localhost:8080"
-	log.Printf("ExampleDashboard running at http://localhost%s", addr)
-	log.Printf("Discovery: http://localhost%s/.well-known/primitivelayers/discover", addr)
+	log.Printf("ExampleDashboard running at http://%s", addr)
+	log.Printf("Discovery: http://%s/.well-known/primitivelayers/discover", addr)
 
 	httpSrv := &http.Server{
 		Addr:              addr,
@@ -84,6 +89,15 @@ func main() {
 			log.Fatal(err)
 		}
 	}
+}
+
+func generateNonce() string {
+	b := make([]byte, 16)
+	if _, err := rand.Read(b); err != nil {
+		log.Printf("warning: failed to generate nonce: %v", err)
+		return ""
+	}
+	return base64.StdEncoding.EncodeToString(b)
 }
 
 func loadPrimitivesFromJSON(reg *primitives.Registry) int {
