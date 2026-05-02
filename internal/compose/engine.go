@@ -219,7 +219,7 @@ func (e *Engine) checkChildConstraints(children []ChildAssignment, parent *Primi
 		return errors // already caught in resolveChildren
 	}
 
-	parentDef, _ := e.registry.Get(parent.Primitive)
+	parentDef, parentOk := e.registry.Get(parent.Primitive)
 
 	for i, child := range children {
 		childPath := fmt.Sprintf("%s.children[%d]", parentPath, i)
@@ -244,7 +244,7 @@ func (e *Engine) checkChildConstraints(children []ChildAssignment, parent *Primi
 		}
 
 		// Check can_contain constraint on parent
-		if parentDef != nil && parentDef.Constraints != nil && len(parentDef.Constraints.CanContain) > 0 {
+		if parentOk && parentDef.Constraints != nil && len(parentDef.Constraints.CanContain) > 0 {
 			if !matchesAnyPattern(child.Primitive, parentDef.Constraints.CanContain) {
 				errors = append(errors, ValidationError{
 					Code:       "CONSTRAINT_VIOLATION",
@@ -312,7 +312,7 @@ func (e *Engine) checkChildConstraints(children []ChildAssignment, parent *Primi
 	}
 
 	// Check min/max children on parent
-	if parentDef != nil && parentDef.Constraints != nil {
+	if parentOk && parentDef.Constraints != nil {
 		childCount := len(children)
 		if parentDef.Constraints.MinChildren > 0 && childCount < parentDef.Constraints.MinChildren {
 			errors = append(errors, ValidationError{
@@ -442,10 +442,10 @@ func (e *Engine) checkDataPipes(tree *CompositionTree) []ValidationError {
 		}
 
 		// Check ports exist
-		fromDef, _ := e.registry.Get(fromPrimID)
-		toDef, _ := e.registry.Get(toPrimID)
+		fromDef, fromOk := e.registry.Get(fromPrimID)
+		toDef, toOk := e.registry.Get(toPrimID)
 
-		if fromDef != nil && !hasOutputPort(fromDef, pipe.From.Port) {
+		if fromOk && !hasOutputPort(fromDef, pipe.From.Port) {
 			errors = append(errors, ValidationError{
 				Code:    "INVALID_PORT",
 				Path:    pipePath + ".from.port",
@@ -453,7 +453,7 @@ func (e *Engine) checkDataPipes(tree *CompositionTree) []ValidationError {
 			})
 		}
 
-		if toDef != nil && !hasInputPort(toDef, pipe.To.Port) {
+		if toOk && !hasInputPort(toDef, pipe.To.Port) {
 			errors = append(errors, ValidationError{
 				Code:    "INVALID_PORT",
 				Path:    pipePath + ".to.port",
