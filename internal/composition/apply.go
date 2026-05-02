@@ -19,6 +19,7 @@ func NewApplyHandler(engine *Engine) *ApplyHandler {
 
 // HandleCompose processes POST /primitives/compose.
 func (h *ApplyHandler) HandleCompose(w http.ResponseWriter, r *http.Request) {
+	r.Body = http.MaxBytesReader(w, r.Body, 1<<20) // 1 MB limit
 	var comp model.Composition
 	if err := json.NewDecoder(r.Body).Decode(&comp); err != nil {
 		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "invalid request body"})
@@ -39,6 +40,7 @@ func (h *ApplyHandler) HandleCompose(w http.ResponseWriter, r *http.Request) {
 
 // HandleValidate processes POST /primitives/validate.
 func (h *ApplyHandler) HandleValidate(w http.ResponseWriter, r *http.Request) {
+	r.Body = http.MaxBytesReader(w, r.Body, 1<<20) // 1 MB limit
 	var comp model.Composition
 	if err := json.NewDecoder(r.Body).Decode(&comp); err != nil {
 		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "invalid request body"})
