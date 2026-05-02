@@ -210,11 +210,33 @@ func (s *Server) handleListPrimitives(w http.ResponseWriter, r *http.Request) {
 	total := len(prims)
 
 	// Pagination
-	page, _ := strconv.Atoi(r.URL.Query().Get("page"))
+	pageStr := r.URL.Query().Get("page")
+	perPageStr := r.URL.Query().Get("per_page")
+
+	page := 1
+	if pageStr != "" {
+		var err error
+		page, err = strconv.Atoi(pageStr)
+		if err != nil {
+			w.WriteHeader(http.StatusBadRequest)
+			respondJSON(w, map[string]string{"error": "invalid 'page' parameter: must be a number"})
+			return
+		}
+	}
 	if page < 1 {
 		page = 1
 	}
-	perPage, _ := strconv.Atoi(r.URL.Query().Get("per_page"))
+
+	perPage := 20
+	if perPageStr != "" {
+		var err error
+		perPage, err = strconv.Atoi(perPageStr)
+		if err != nil {
+			w.WriteHeader(http.StatusBadRequest)
+			respondJSON(w, map[string]string{"error": "invalid 'per_page' parameter: must be a number"})
+			return
+		}
+	}
 	if perPage < 1 || perPage > 100 {
 		perPage = 20
 	}
@@ -243,7 +265,8 @@ func (s *Server) handleGetPrimitive(w http.ResponseWriter, r *http.Request) {
 	id := chi.URLParam(r, "id")
 	p, ok := s.registry.Get(id)
 	if !ok {
-		http.Error(w, `{"error": "primitive not found"}`, http.StatusNotFound)
+		w.WriteHeader(http.StatusNotFound)
+		respondJSON(w, map[string]string{"error": "primitive not found"})
 		return
 	}
 
@@ -270,7 +293,8 @@ func (s *Server) handleGetPrimitiveSchema(w http.ResponseWriter, r *http.Request
 	id := chi.URLParam(r, "id")
 	p, ok := s.registry.Get(id)
 	if !ok {
-		http.Error(w, `{"error": "primitive not found"}`, http.StatusNotFound)
+		w.WriteHeader(http.StatusNotFound)
+		respondJSON(w, map[string]string{"error": "primitive not found"})
 		return
 	}
 
@@ -281,7 +305,8 @@ func (s *Server) handleGetPrimitiveVersions(w http.ResponseWriter, r *http.Reque
 	id := chi.URLParam(r, "id")
 	versions := s.registry.ListVersions(id)
 	if len(versions) == 0 {
-		http.Error(w, `{"error": "primitive not found"}`, http.StatusNotFound)
+		w.WriteHeader(http.StatusNotFound)
+		respondJSON(w, map[string]string{"error": "primitive not found"})
 		return
 	}
 
@@ -318,7 +343,8 @@ func (s *Server) handleGetPrimitiveConstraints(w http.ResponseWriter, r *http.Re
 	id := chi.URLParam(r, "id")
 	p, ok := s.registry.Get(id)
 	if !ok {
-		http.Error(w, `{"error": "primitive not found"}`, http.StatusNotFound)
+		w.WriteHeader(http.StatusNotFound)
+		respondJSON(w, map[string]string{"error": "primitive not found"})
 		return
 	}
 
@@ -337,9 +363,11 @@ func (s *Server) handleGetPrimitiveConstraints(w http.ResponseWriter, r *http.Re
 }
 
 func (s *Server) handleValidateComposition(w http.ResponseWriter, r *http.Request) {
+	r.Body = http.MaxBytesReader(w, r.Body, 1<<20) // 1 MB limit
 	var req compose.ValidateRequest
 	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
-		http.Error(w, `{"error": "invalid request body"}`, http.StatusBadRequest)
+		w.WriteHeader(http.StatusBadRequest)
+		respondJSON(w, map[string]string{"error": "invalid request body"})
 		return
 	}
 
