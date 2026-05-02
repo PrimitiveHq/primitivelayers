@@ -142,11 +142,18 @@ func parseMajorVersion(v string) (int, bool) {
 }
 
 func compositionContains(children []model.CompositionChild, primitiveID string) bool {
+	return compositionContainsDepth(children, primitiveID, 0)
+}
+
+func compositionContainsDepth(children []model.CompositionChild, primitiveID string, depth int) bool {
+	if depth > 50 {
+		return false
+	}
 	for _, c := range children {
 		if c.PrimitiveID == primitiveID {
 			return true
 		}
-		if compositionContains(c.Children, primitiveID) {
+		if compositionContainsDepth(c.Children, primitiveID, depth+1) {
 			return true
 		}
 	}

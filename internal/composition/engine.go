@@ -62,16 +62,39 @@ func (e *Engine) Validate(comp *model.Composition) *model.ValidationResult {
 	return result
 }
 
+const maxRecursionDepth = 50
+
 func (e *Engine) countInstances(children []model.CompositionChild, counts map[string]int) {
+	e.countInstancesDepth(children, counts, 0)
+}
+
+func (e *Engine) countInstancesDepth(children []model.CompositionChild, counts map[string]int, depth int) {
+	if depth > maxRecursionDepth {
+		return
+	}
 	for _, child := range children {
 		counts[child.PrimitiveID]++
 		if len(child.Children) > 0 {
-			e.countInstances(child.Children, counts)
+			e.countInstancesDepth(child.Children, counts, depth+1)
 		}
 	}
 }
 
 func (e *Engine) validateChild(child model.CompositionChild, path string, instanceCounts map[string]int, result *model.ValidationResult) {
+	e.validateChildDepth(child, path, instanceCounts, result, 0)
+}
+
+func (e *Engine) validateChildDepth(child model.CompositionChild, path string, instanceCounts map[string]int, result *model.ValidationResult, depth int) {
+	if depth > maxRecursionDepth {
+		result.Valid = false
+		result.Errors = append(result.Errors, model.ValidationError{
+			Code:    "MAX_DEPTH_EXCEEDED",
+			Path:    path,
+			Message: fmt.Sprintf("Composition exceeds maximum depth of %d", maxRecursionDepth),
+		})
+		return
+	}
+
 	// Existence check
 	prim := e.resolvePrimitive(child, path, result)
 	if prim == nil {
@@ -106,7 +129,7 @@ func (e *Engine) validateChild(child model.CompositionChild, path string, instan
 	// Recurse
 	for i, sub := range child.Children {
 		subPath := fmt.Sprintf("%s.children[%d]", path, i)
-		e.validateChild(sub, subPath, instanceCounts, result)
+		e.validateChildDepth(sub, subPath, instanceCounts, result, depth+1)
 	}
 }
 
