@@ -6,6 +6,7 @@ linters:
     - unused
     - gosimple
     - ineffassign
+    - gosec
 
 linters-settings:
   errcheck:
