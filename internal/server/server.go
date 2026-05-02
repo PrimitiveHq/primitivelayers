@@ -5,7 +5,6 @@ import (
 	"log"
 	"net/http"
 	"strconv"
-	"strings"
 
 	"github.com/go-chi/chi/v5"
 	"github.com/go-chi/chi/v5/middleware"
@@ -66,11 +65,24 @@ func (s *Server) Handler() chi.Router {
 	// CORS and security middleware
 	r.Use(func(next http.Handler) http.Handler {
 		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-			origin := "*"
+			origin := ""
 			if len(s.config.CORSOrigins) > 0 {
-				origin = strings.Join(s.config.CORSOrigins, ", ")
+				reqOrigin := r.Header.Get("Origin")
+				for _, allowed := range s.config.CORSOrigins {
+					if allowed == "*" || allowed == reqOrigin {
+						origin = allowed
+						break
+					}
+				}
+			} else {
+				origin = "http://localhost:4200"
 			}
-			w.Header().Set("Access-Control-Allow-Origin", origin)
+			if origin != "" {
+				w.Header().Set("Access-Control-Allow-Origin", origin)
+				if origin != "*" {
+					w.Header().Set("Vary", "Origin")
+				}
+			}
 			w.Header().Set("Access-Control-Allow-Methods", "GET, POST, OPTIONS")
 			w.Header().Set("Access-Control-Allow-Headers", "Content-Type, Authorization")
 			w.Header().Set("X-Content-Type-Options", "nosniff")
@@ -384,7 +396,7 @@ func (s *Server) handleValidateComposition(w http.ResponseWriter, r *http.Reques
 		return
 	}
 
-	result := s.engine.Validate(req)
+	result := s.engine.Validate(r.Context(), req)
 	respondJSON(w, result)
 }
 
