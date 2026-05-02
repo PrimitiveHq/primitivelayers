@@ -68,6 +68,10 @@ func (h *Handler) Discover(w http.ResponseWriter, r *http.Request) {
 	}
 
 	kind := r.URL.Query().Get("type")
+	if len(kind) > 256 {
+		respondJSON(w, http.StatusBadRequest, map[string]string{"error": "type parameter too long"})
+		return
+	}
 	prims := store.ListPrimitives()
 
 	if kind != "" {
