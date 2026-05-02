@@ -48,7 +48,7 @@ func main() {
 		fmt.Fprint(w, dashboardHTML)
 	})
 
-	addr := ":8080"
+	addr := "localhost:8080"
 	log.Printf("ExampleDashboard running at http://localhost%s", addr)
 	log.Printf("Discovery: http://localhost%s/.well-known/primitivelayers/discover", addr)
 
