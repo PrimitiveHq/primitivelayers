@@ -92,7 +92,9 @@ func runServe(host string, port int) error {
 	configData, err := os.ReadFile("pl.config.json")
 	if err == nil {
 		var config map[string]interface{}
-		if json.Unmarshal(configData, &config) == nil {
+		if err := json.Unmarshal(configData, &config); err != nil {
+			log.Printf("warning: failed to parse pl.config.json: %v", err)
+		} else {
 			if name, ok := config["name"].(string); ok {
 				appName = name
 			}
