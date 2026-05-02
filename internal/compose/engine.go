@@ -11,19 +11,27 @@ import (
 
 // Engine validates and processes compositions
 type Engine struct {
-	registry *primitives.Registry
-	maxDepth int
+	registry      *primitives.Registry
+	maxDepth      int
+	maxPrimitives int
 }
 
 // NewEngine creates a new composition engine
 func NewEngine(registry *primitives.Registry) *Engine {
-	return &Engine{registry: registry, maxDepth: 10}
+	return &Engine{registry: registry, maxDepth: 10, maxPrimitives: 100}
 }
 
 // SetMaxDepth configures the maximum composition depth
 func (e *Engine) SetMaxDepth(depth int) {
 	if depth > 0 {
 		e.maxDepth = depth
+	}
+}
+
+// SetMaxPrimitives configures the maximum total primitive instances
+func (e *Engine) SetMaxPrimitives(max int) {
+	if max > 0 {
+		e.maxPrimitives = max
 	}
 }
 
@@ -38,6 +46,22 @@ func (e *Engine) Validate(req ValidateRequest) ValidateResponse {
 	errors = append(errors, stage1Errors...)
 
 	if len(errors) > 0 {
+		return ValidateResponse{
+			Valid:    false,
+			Errors:   errors,
+			Warnings: warnings,
+		}
+	}
+
+	// Enforce total primitive instance limit
+	totalInstances := 0
+	e.countTotalInstances(&req.Composition.Root, &totalInstances, 0)
+	if totalInstances > e.maxPrimitives {
+		errors = append(errors, ValidationError{
+			Code:    "MAX_PRIMITIVES_EXCEEDED",
+			Path:    "$",
+			Message: fmt.Sprintf("Composition has %d primitive instances but maximum is %d", totalInstances, e.maxPrimitives),
+		})
 		return ValidateResponse{
 			Valid:    false,
 			Errors:   errors,
@@ -348,6 +372,20 @@ func (e *Engine) countInstances(inst *PrimitiveInstance, counts map[string]int, 
 			Children:  child.Children,
 		}
 		e.countInstances(childInst, counts, depth+1)
+	}
+}
+
+func (e *Engine) countTotalInstances(inst *PrimitiveInstance, total *int, depth int) {
+	if depth > e.maxDepth {
+		return
+	}
+	*total++
+	for _, child := range inst.Children {
+		childInst := &PrimitiveInstance{
+			Primitive: child.Primitive,
+			Children:  child.Children,
+		}
+		e.countTotalInstances(childInst, total, depth+1)
 	}
 }
 

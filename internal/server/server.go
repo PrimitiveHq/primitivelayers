@@ -46,6 +46,7 @@ func New(config Config, registry *primitives.Registry) *Server {
 
 	engine := compose.NewEngine(registry)
 	engine.SetMaxDepth(config.MaxDepth)
+	engine.SetMaxPrimitives(config.MaxPrimitives)
 
 	return &Server{
 		config:   config,
