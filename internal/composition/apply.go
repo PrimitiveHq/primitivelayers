@@ -57,5 +57,6 @@ func writeJSON(w http.ResponseWriter, status int, v interface{}) {
 	w.WriteHeader(status)
 	if err := json.NewEncoder(w).Encode(v); err != nil {
 		log.Printf("json encode error: %v", err)
+		http.Error(w, `{"error":"internal server error"}`, http.StatusInternalServerError)
 	}
 }
