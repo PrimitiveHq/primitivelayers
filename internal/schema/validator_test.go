@@ -1,3 +1,5 @@
+// Deprecated: This package is not actively used. See internal/compose/ for the
+// active validation logic.
 package schema
 
 import (

@@ -1,3 +1,5 @@
+// Deprecated: This package is not actively used. It depends on PostgreSQL (pgx)
+// which is not part of the current architecture.
 package store
 
 import (

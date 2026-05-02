@@ -1,5 +1,7 @@
 // NOTE: This package is not currently used by any command. See internal/server/
 // for the active discovery server used by cmd/pl and examples/dashboard.
+
+// Deprecated: This package is not actively used. See internal/server/ instead.
 package discovery
 
 import (

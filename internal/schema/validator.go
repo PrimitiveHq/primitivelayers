@@ -1,3 +1,6 @@
+// Deprecated: This package is not actively used. It depends on jsonschema (v5)
+// which is not part of the current architecture. See internal/compose/ for the
+// active validation logic.
 package schema
 
 import (
