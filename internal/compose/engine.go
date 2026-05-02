@@ -2,6 +2,7 @@ package compose
 
 import (
 	"fmt"
+	"log"
 	"path"
 	"strings"
 
@@ -575,7 +576,11 @@ func matchesAnyPattern(id string, patterns []string) bool {
 			return true
 		}
 		matched, err := path.Match(pattern, id)
-		if err == nil && matched {
+		if err != nil {
+			log.Printf("Warning: malformed constraint pattern %q: %v", pattern, err)
+			continue
+		}
+		if matched {
 			return true
 		}
 	}
