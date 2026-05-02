@@ -359,6 +359,13 @@ func (e *Engine) hasAncestor(tree *CompositionTree, childPath string, ancestorID
 }
 
 func (e *Engine) findAncestor(current *PrimitiveInstance, targetPath string, ancestorID string, currentPath string) bool {
+	return e.findAncestorDepth(current, targetPath, ancestorID, currentPath, 0)
+}
+
+func (e *Engine) findAncestorDepth(current *PrimitiveInstance, targetPath string, ancestorID string, currentPath string, depth int) bool {
+	if depth > e.maxDepth {
+		return false
+	}
 	if currentPath == targetPath {
 		return false
 	}
@@ -376,7 +383,7 @@ func (e *Engine) findAncestor(current *PrimitiveInstance, targetPath string, anc
 				Primitive: child.Primitive,
 				Children:  child.Children,
 			}
-			return e.findAncestor(childInst, targetPath, ancestorID, childPath)
+			return e.findAncestorDepth(childInst, targetPath, ancestorID, childPath, depth+1)
 		}
 	}
 
@@ -466,6 +473,13 @@ func (e *Engine) checkDataPipes(tree *CompositionTree) []ValidationError {
 }
 
 func (e *Engine) collectInstanceIDs(inst *PrimitiveInstance, ids map[string]string) {
+	e.collectInstanceIDsDepth(inst, ids, 0)
+}
+
+func (e *Engine) collectInstanceIDsDepth(inst *PrimitiveInstance, ids map[string]string, depth int) {
+	if depth > e.maxDepth {
+		return
+	}
 	if inst.InstanceID != "" {
 		ids[inst.InstanceID] = inst.Primitive
 	}
@@ -475,7 +489,7 @@ func (e *Engine) collectInstanceIDs(inst *PrimitiveInstance, ids map[string]stri
 			InstanceID: child.InstanceID,
 			Children:   child.Children,
 		}
-		e.collectInstanceIDs(childInst, ids)
+		e.collectInstanceIDsDepth(childInst, ids, depth+1)
 	}
 }
 
