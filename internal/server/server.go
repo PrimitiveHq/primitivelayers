@@ -175,8 +175,6 @@ func (s *Server) handleDiscover(w http.ResponseWriter, r *http.Request) {
 		ComposeURL:     "/.well-known/primitivelayers/compose",
 		Authentication: AuthInfo{
 			Required: false,
-			Methods:  []string{"bearer", "api-key"},
-			Scopes:   []string{"compose:read", "compose:write", "compose:render"},
 		},
 	}
 
