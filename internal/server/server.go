@@ -95,8 +95,8 @@ func (s *Server) Handler() chi.Router {
 	r.Get("/constraints", s.handleGetConstraints)
 	r.Get("/constraints/{id}", s.handleGetPrimitiveConstraints)
 
-	// Composition endpoints
-	r.Post("/compose/validate", s.handleValidateComposition)
+	// Composition endpoints (rate-limited to prevent CPU exhaustion)
+	r.With(middleware.Throttle(100)).Post("/compose/validate", s.handleValidateComposition)
 
 	// Health check
 	r.Get("/health", s.handleHealth)
