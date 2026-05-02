@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"time"
 
+	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/primitivelayers/primitivelayers/internal/model"
@@ -32,14 +33,20 @@ func (s *PostgresStore) SavePublisher(ctx context.Context, pub *model.Publisher)
 	return err
 }
 
-// SavePrimitiveSet inserts a primitive set and its primitives.
+// SavePrimitiveSet inserts a primitive set and its primitives atomically.
 func (s *PostgresStore) SavePrimitiveSet(ctx context.Context, set *model.PrimitiveSet) error {
 	primsJSON, err := json.Marshal(set.Primitives)
 	if err != nil {
 		return fmt.Errorf("marshal primitives: %w", err)
 	}
 
-	_, err = s.pool.Exec(ctx,
+	tx, err := s.pool.Begin(ctx)
+	if err != nil {
+		return fmt.Errorf("begin transaction: %w", err)
+	}
+	defer tx.Rollback(ctx) //nolint:errcheck // rollback after commit is a no-op
+
+	_, err = tx.Exec(ctx,
 		`INSERT INTO primitive_sets (id, publisher_id, name, version, description, primitives, created_at)
 		 VALUES ($1, $2, $3, $4, $5, $6, $7)`,
 		set.ID, set.PublisherID, set.Name, set.Version, set.Description, primsJSON, set.CreatedAt,
@@ -49,11 +56,36 @@ func (s *PostgresStore) SavePrimitiveSet(ctx context.Context, set *model.Primiti
 	}
 
 	for _, p := range set.Primitives {
-		if err := s.savePrimitive(ctx, &p); err != nil {
+		if err := s.savePrimitiveInTx(ctx, tx, &p); err != nil {
 			return err
 		}
 	}
-	return nil
+	return tx.Commit(ctx)
+}
+
+func (s *PostgresStore) savePrimitiveInTx(ctx context.Context, tx pgx.Tx, p *model.Primitive) error {
+	inputJSON, err := json.Marshal(p.Input)
+	if err != nil {
+		return fmt.Errorf("marshal input schema: %w", err)
+	}
+	outputJSON, err := json.Marshal(p.Output)
+	if err != nil {
+		return fmt.Errorf("marshal output schema: %w", err)
+	}
+	constraintsJSON, err := json.Marshal(p.Constraints)
+	if err != nil {
+		return fmt.Errorf("marshal constraints: %w", err)
+	}
+
+	_, err = tx.Exec(ctx,
+		`INSERT INTO primitives (id, name, type, version, description, input_schema, output_schema, constraints, created_at, updated_at)
+		 VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
+		 ON CONFLICT (id, version) DO UPDATE
+		 SET name=$2, type=$3, description=$5, input_schema=$6, output_schema=$7, constraints=$8, updated_at=$10`,
+		p.ID, p.Name, string(p.Type), p.Version, p.Description, inputJSON, outputJSON, constraintsJSON,
+		p.CreatedAt, time.Now(),
+	)
+	return err
 }
 
 func (s *PostgresStore) savePrimitive(ctx context.Context, p *model.Primitive) error {
