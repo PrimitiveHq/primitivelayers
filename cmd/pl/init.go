@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"strings"
 
 	"github.com/spf13/cobra"
 )
@@ -38,6 +39,11 @@ func initCmd() *cobra.Command {
 }
 
 func runInit(name, template, sdk string, noGit bool) error {
+	// Sanitize project name to prevent path traversal
+	if strings.Contains(name, "..") || filepath.IsAbs(name) {
+		return fmt.Errorf("invalid project name %q: must be a relative path without '..'", name)
+	}
+
 	// Create project directory
 	if err := os.MkdirAll(name, 0755); err != nil {
 		return fmt.Errorf("failed to create project directory: %w", err)
