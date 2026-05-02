@@ -2,6 +2,7 @@ package composition
 
 import (
 	"encoding/json"
+	"log"
 	"net/http"
 
 	"github.com/primitivelayers/primitivelayers/internal/model"
@@ -54,5 +55,7 @@ func (h *ApplyHandler) HandleValidate(w http.ResponseWriter, r *http.Request) {
 func writeJSON(w http.ResponseWriter, status int, v interface{}) {
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(status)
-	json.NewEncoder(w).Encode(v) //nolint:errcheck
+	if err := json.NewEncoder(w).Encode(v); err != nil {
+		log.Printf("json encode error: %v", err)
+	}
 }
