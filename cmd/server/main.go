@@ -20,6 +20,7 @@ import (
 
 func main() {
 	port := flag.Int("port", 8080, "Server port")
+	host := flag.String("host", "localhost", "Bind address")
 	primitivesDir := flag.String("primitives", ".", "Directory containing primitive JSON files")
 	flag.Parse()
 
@@ -60,7 +61,7 @@ func main() {
 	r := chi.NewRouter()
 	r.Mount("/.well-known/primitivelayers", srv.Handler())
 
-	addr := fmt.Sprintf(":%d", *port)
+	addr := fmt.Sprintf("%s:%d", *host, *port)
 	log.Printf("PrimitiveLayers server listening on %s (%d primitives loaded)", addr, reg.Count())
 
 	httpSrv := &http.Server{
