@@ -120,12 +120,11 @@ func hasInputPort(p *primitives.Primitive, portName string) bool {
 	return false
 }
 
-var validTransformTypes = map[string]bool{
-	"jmespath": true,
-	"jsonpath": true,
-	"identity": true,
-}
-
 func isValidTransformType(t string) bool {
-	return validTransformTypes[t]
+	switch t {
+	case "jmespath", "jsonpath", "identity":
+		return true
+	default:
+		return false
+	}
 }
