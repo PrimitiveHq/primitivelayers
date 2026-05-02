@@ -464,6 +464,25 @@ func (e *Engine) checkDataPipes(tree *CompositionTree) []ValidationError {
 	for i, pipe := range tree.DataPipes {
 		pipePath := fmt.Sprintf("$.data_pipes[%d]", i)
 
+		// Validate transform if present
+		if pipe.Transform != nil {
+			if !isValidTransformType(pipe.Transform.Type) {
+				errors = append(errors, ValidationError{
+					Code:       "INVALID_TRANSFORM_TYPE",
+					Path:       pipePath + ".transform.type",
+					Message:    fmt.Sprintf("Unknown transform type %q; allowed: jmespath, jsonpath, identity", pipe.Transform.Type),
+					Suggestion: "Use one of: jmespath, jsonpath, identity",
+				})
+			}
+			if len(pipe.Transform.Expression) > 1024 {
+				errors = append(errors, ValidationError{
+					Code:    "EXPRESSION_TOO_LONG",
+					Path:    pipePath + ".transform.expression",
+					Message: fmt.Sprintf("Transform expression is %d characters but maximum is 1024", len(pipe.Transform.Expression)),
+				})
+			}
+		}
+
 		// Check from endpoint
 		fromPrimID, ok := instanceIDs[pipe.From.InstanceID]
 		if !ok {
@@ -561,4 +580,14 @@ func matchesAnyPattern(id string, patterns []string) bool {
 		}
 	}
 	return false
+}
+
+var validTransformTypes = map[string]bool{
+	"jmespath": true,
+	"jsonpath": true,
+	"identity": true,
+}
+
+func isValidTransformType(t string) bool {
+	return validTransformTypes[t]
 }
