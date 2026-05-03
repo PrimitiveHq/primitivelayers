@@ -1,0 +1,80 @@
+{
+  "annotations": { "list": [] },
+  "description": "PrimitiveLayers operational metrics dashboard",
+  "editable": true,
+  "panels": [
+    {
+      "title": "Validations / sec",
+      "type": "timeseries",
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 0 },
+      "targets": [
+        { "expr": "rate(pl_validations_total[5m])", "legendFormat": "Total" },
+        { "expr": "rate(pl_validations_valid[5m])", "legendFormat": "Valid" },
+        { "expr": "rate(pl_validations_invalid[5m])", "legendFormat": "Invalid" }
+      ]
+    },
+    {
+      "title": "Cache Hit Rate",
+      "type": "gauge",
+      "gridPos": { "h": 8, "w": 6, "x": 12, "y": 0 },
+      "targets": [
+        { "expr": "pl_cache_hits_total / (pl_cache_hits_total + pl_cache_misses_total)", "legendFormat": "Hit Rate" }
+      ],
+      "fieldConfig": {
+        "defaults": { "thresholds": { "steps": [
+          { "color": "red", "value": 0 },
+          { "color": "yellow", "value": 0.5 },
+          { "color": "green", "value": 0.8 }
+        ]}, "unit": "percentunit", "min": 0, "max": 1 }
+      }
+    },
+    {
+      "title": "Error Rate",
+      "type": "stat",
+      "gridPos": { "h": 8, "w": 6, "x": 18, "y": 0 },
+      "targets": [
+        { "expr": "rate(pl_errors_total[5m])", "legendFormat": "Errors/sec" }
+      ]
+    },
+    {
+      "title": "Request Rate",
+      "type": "timeseries",
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 8 },
+      "targets": [
+        { "expr": "rate(pl_requests_total[5m])", "legendFormat": "Requests/sec" }
+      ]
+    },
+    {
+      "title": "Policy Evaluations",
+      "type": "timeseries",
+      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 8 },
+      "targets": [
+        { "expr": "rate(pl_policy_evals_total[5m])", "legendFormat": "Evaluations" },
+        { "expr": "rate(pl_policy_denials_total[5m])", "legendFormat": "Denials" }
+      ]
+    },
+    {
+      "title": "Webhook Deliveries",
+      "type": "timeseries",
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 16 },
+      "targets": [
+        { "expr": "rate(pl_webhook_deliveries_total[5m])", "legendFormat": "Deliveries" },
+        { "expr": "rate(pl_webhook_failures_total[5m])", "legendFormat": "Failures" }
+      ]
+    },
+    {
+      "title": "Renderings / sec",
+      "type": "timeseries",
+      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 16 },
+      "targets": [
+        { "expr": "rate(pl_renderings_total[5m])", "legendFormat": "Renderings" }
+      ]
+    }
+  ],
+  "schemaVersion": 39,
+  "tags": ["primitivelayers"],
+  "templating": { "list": [] },
+  "time": { "from": "now-1h", "to": "now" },
+  "title": "PrimitiveLayers Operations",
+  "uid": "primitivelayers-ops"
+}
