@@ -1,3 +1,6 @@
+// Package compose implements the composition engine that validates composition
+// trees against registered primitives, enforces constraints, and checks data
+// pipe connectivity.
 package compose
 
 import (
@@ -17,7 +20,10 @@ type Engine struct {
 	logger        *zap.Logger
 }
 
-// NewEngine creates a new composition engine
+// NewEngine creates a new composition engine.
+// maxDepth defaults to 10 to prevent runaway recursion from deeply nested or
+// circular compositions while supporting typical UI hierarchies.
+// maxPrimitives defaults to 100 to bound CPU cost of constraint checking.
 func NewEngine(registry *primitives.Registry) *Engine {
 	return &Engine{registry: registry, maxDepth: 10, maxPrimitives: 100, logger: zap.NewNop()}
 }
@@ -106,7 +112,9 @@ func (e *Engine) Validate(ctx context.Context, req ValidateRequest) ValidateResp
 		errors = append(errors, pipeErrors...)
 	}
 
-	// Generate composition ID if valid
+	// Generate a short composition ID using the first 8 hex chars of a UUID.
+	// This provides ~4 billion unique IDs which is sufficient for composition
+	// identification while keeping IDs human-readable in logs and URLs.
 	var compositionID string
 	if len(errors) == 0 {
 		compositionID = "comp_" + uuid.New().String()[:8]

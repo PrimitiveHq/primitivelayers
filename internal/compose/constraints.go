@@ -202,6 +202,11 @@ func (e *Engine) findAncestor(current *PrimitiveInstance, targetPath string, anc
 	return e.findAncestorDepth(current, targetPath, ancestorID, currentPath, 0)
 }
 
+// findAncestorDepth walks the composition tree to determine whether ancestorID
+// appears on the path from the root to targetPath. It uses JSONPath string
+// prefix matching: if targetPath starts with a child's path, that child is on
+// the ancestor chain. The algorithm recurses only into the matching branch,
+// keeping the search O(depth) rather than O(nodes).
 func (e *Engine) findAncestorDepth(current *PrimitiveInstance, targetPath string, ancestorID string, currentPath string, depth int) bool {
 	if depth > e.maxDepth {
 		return false
@@ -212,6 +217,8 @@ func (e *Engine) findAncestorDepth(current *PrimitiveInstance, targetPath string
 
 	for i, child := range current.Children {
 		childPath := fmt.Sprintf("%s.children[%d]", currentPath, i)
+		// If targetPath starts with childPath, the target is a descendant of
+		// this child — so current and child are both ancestors of the target.
 		if strings.HasPrefix(targetPath, childPath) {
 			if current.Primitive == ancestorID {
 				return true
@@ -230,7 +237,9 @@ func (e *Engine) findAncestorDepth(current *PrimitiveInstance, targetPath string
 	return false
 }
 
-// matchesAnyPattern checks if an ID matches any glob-like pattern
+// matchesAnyPattern checks if an ID matches any glob-like pattern.
+// Malformed patterns are silently treated as non-matching; callers should
+// validate patterns at registration time rather than at every composition check.
 func matchesAnyPattern(id string, patterns []string) bool {
 	for _, pattern := range patterns {
 		if pattern == "*" {
