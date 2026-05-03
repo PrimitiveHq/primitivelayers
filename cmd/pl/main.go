@@ -43,6 +43,7 @@ trootCmd.AddCommand(publishCmd())
 trootCmd.AddCommand(installCmd())
 trootCmd.AddCommand(searchCmd())
 trootCmd.AddCommand(testCmd())
+trootCmd.AddCommand(copilotCmd())
 
 	if err := rootCmd.Execute(); err != nil {
 		fmt.Fprintln(os.Stderr, err)
