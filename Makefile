@@ -35,6 +35,9 @@ clean: ## Clean build artifacts
 	rm -rf bin/ dist/
 	rm -rf sdk/typescript/dist/ sdk/typescript/node_modules/
 
+bench: ## Run benchmarks
+	go test -bench=. -benchmem ./internal/cache/... ./internal/compose/... ./internal/render/... 2>/dev/null; true
+
 # Server targets
 serve: build ## Start the example dashboard server
 	./bin/dashboard
