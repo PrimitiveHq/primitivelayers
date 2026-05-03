@@ -96,16 +96,9 @@ primitivelayers/
 │   ├── pl/                  # CLI tool (init, validate, serve, version)
 │   └── server/              # Standalone HTTP server
 ├── internal/
-│   ├── api/                 # Main router and registry handlers
 │   ├── compose/             # Composition engine with data pipes
-│   ├── composition/         # Tree-based composition validation
 │   ├── config/              # Environment-based configuration
-│   ├── discovery/           # Discovery protocol handlers
-│   ├── model/               # Domain types (Primitive, Composition)
-│   ├── registry/            # Breaking-change detection, registry service
-│   ├── schema/              # JSON Schema validation
 │   ├── server/              # Discovery server with full endpoint suite
-│   ├── store/               # PostgreSQL persistence layer
 │   └── version/             # Semver change detection and bumping
 ├── pkg/
 │   └── primitives/          # Public SDK types and thread-safe registry
@@ -169,6 +162,31 @@ Prints the CLI version:
 pl version
 # → pl version 0.1.0
 ```
+
+### Standalone Server
+
+The `cmd/server/` binary runs a standalone HTTP discovery server without the CLI. It loads primitive JSON files from a directory and serves the discovery protocol.
+
+```bash
+# Build the standalone server
+go build -o bin/server ./cmd/server/
+
+# Run with defaults (port 8080, current directory)
+./bin/server
+
+# Custom port, host, and primitives directory
+./bin/server -port 3000 -host 0.0.0.0 -primitives ./my-primitives/
+```
+
+**Flags:**
+
+| Flag | Default | Description |
+|---|---|---|
+| `-port` | `8080` | HTTP listen port |
+| `-host` | `localhost` | Bind address |
+| `-primitives` | `.` | Directory containing primitive `*.json` files |
+
+The server mounts all discovery endpoints under `/.well-known/primitivelayers/`.
 
 ## API Endpoints
 
