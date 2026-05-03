@@ -6,7 +6,7 @@
 export type PrimitiveKind = 'ui' | 'logic' | 'layout' | 'data-source' | 'transformer' | 'composite';
 
 /** Relationship types for required primitives */
-export type Relationship = 'ancestor' | 'sibling' | 'anywhere';
+export type Relationship = 'ancestor' | 'anywhere';
 
 /** Intent declaration for a primitive */
 export interface IntentDeclaration {
@@ -151,7 +151,7 @@ export interface PipeEndpoint {
 }
 
 export interface PipeTransform {
-  type: 'map' | 'filter' | 'select' | 'custom';
+  type: 'jmespath' | 'jsonpath' | 'identity';
   expression: string;
 }
 
