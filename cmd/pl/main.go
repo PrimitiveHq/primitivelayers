@@ -38,6 +38,7 @@ func main() {
 	rootCmd.AddCommand(mcpCommand())
 	rootCmd.AddCommand(snapshotCmd())
 	rootCmd.AddCommand(generateCmd())
+trootCmd.AddCommand(migrateCmd())
 
 	if err := rootCmd.Execute(); err != nil {
 		fmt.Fprintln(os.Stderr, err)
