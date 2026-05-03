@@ -121,6 +121,25 @@ console.log(result.valid);    // true
 console.log(result.errors);   // []
 ```
 
+### Error Codes
+
+The validator returns errors with the following codes. See the [full API error code reference](../../docs/api.md#error-code-reference) for details.
+
+| Code | Description |
+|---|---|
+| `UNKNOWN_PRIMITIVE` | Referenced primitive is not registered |
+| `MISSING_PRIMITIVE` | Primitive ID field is empty |
+| `MAX_DEPTH_EXCEEDED` | Composition tree exceeds maximum nesting depth |
+| `MAX_PRIMITIVES_EXCEEDED` | Total primitive instances exceed configured limit |
+| `MAX_INSTANCES_EXCEEDED` | A single primitive type exceeds its `max_instances` constraint |
+| `CONSTRAINT_VIOLATION` | A composition constraint (`allowed_in`, `can_contain`, `requires`, `min_children`, `max_children`) was violated |
+| `CONFLICT` | Two incompatible primitives are used in the same composition |
+| `INVALID_PIPE` | A data pipe references a non-existent instance |
+| `INVALID_PORT` | A data pipe references a non-existent port |
+| `INVALID_TRANSFORM_TYPE` | Unknown transform type in a data pipe |
+| `EXPRESSION_TOO_LONG` | Transform expression exceeds 1024 characters |
+| `CANCELLED` | Validation was cancelled via context |
+
 ## Development
 
 ```bash
