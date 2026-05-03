@@ -1,12 +1,14 @@
 package main
 
 import (
+	"context"
 	"encoding/json"
 	"fmt"
 	"log"
 	"os"
 	"path/filepath"
 
+	"github.com/primitivelayers/primitivelayers/internal/compose"
 	"github.com/primitivelayers/primitivelayers/pkg/primitives"
 	"github.com/spf13/cobra"
 )
@@ -24,7 +26,7 @@ func validateCmd() *cobra.Command {
 		Short: "Validate primitive definitions and compositions",
 		RunE: func(cmd *cobra.Command, args []string) error {
 			if composition != "" {
-				return validateComposition(composition, strict, jsonOutput)
+				return validateComposition(composition, dir, strict, jsonOutput)
 			}
 			return validatePrimitives(dir, strict, jsonOutput)
 		},
@@ -148,48 +150,86 @@ func validatePrimitives(dir string, strict, jsonOutput bool) error {
 	return nil
 }
 
-func validateComposition(file string, strict, jsonOutput bool) error {
+func validateComposition(file string, dir string, strict, jsonOutput bool) error {
 	data, err := os.ReadFile(file)
 	if err != nil {
 		return fmt.Errorf("could not read composition file: %w", err)
 	}
 
-	var composition map[string]interface{}
-	if err := json.Unmarshal(data, &composition); err != nil {
-		return fmt.Errorf("invalid JSON in composition file: %w", err)
+	// Load primitives from --dir to build the registry
+	registry := primitives.NewRegistry()
+	primFiles, _ := filepath.Glob(filepath.Join(dir, "*.json"))
+	for _, pf := range primFiles {
+		pdata, err := os.ReadFile(pf)
+		if err != nil {
+			continue
+		}
+		var p primitives.Primitive
+		if err := json.Unmarshal(pdata, &p); err != nil {
+			continue
+		}
+		if errs := p.Validate(); len(errs) == 0 {
+			registry.Register(&p)
+		}
 	}
 
-	// Basic structure validation
-	if _, ok := composition["root"]; !ok {
-		if jsonOutput {
-			output, err := json.MarshalIndent(map[string]interface{}{
-				"valid": false,
-				"errors": []map[string]interface{}{
-					{"code": "MISSING_ROOT", "message": "Composition must have a 'root' field"},
-				},
-			}, "", "  ")
-			if err != nil {
-				return fmt.Errorf("failed to marshal JSON output: %w", err)
-			}
-			fmt.Println(string(output))
-		} else {
-			fmt.Println("✗ Composition is missing required 'root' field")
+	// Parse composition into a ValidateRequest
+	var req compose.ValidateRequest
+	if err := json.Unmarshal(data, &req); err != nil {
+		// Fall back to basic structure check
+		var raw map[string]interface{}
+		if jsonErr := json.Unmarshal(data, &raw); jsonErr != nil {
+			return fmt.Errorf("invalid JSON in composition file: %w", err)
 		}
-		return fmt.Errorf("composition validation failed")
+		if _, ok := raw["root"]; !ok {
+			if jsonOutput {
+				output, _ := json.MarshalIndent(map[string]interface{}{
+					"valid": false,
+					"errors": []map[string]interface{}{
+						{"code": "MISSING_ROOT", "message": "Composition must have a 'root' field"},
+					},
+				}, "", "  ")
+				fmt.Println(string(output))
+			} else {
+				fmt.Println("✗ Composition is missing required 'root' field")
+			}
+			return fmt.Errorf("composition validation failed")
+		}
+		return fmt.Errorf("could not parse composition: %w", err)
 	}
+
+	// Run the composition engine validation
+	engine := compose.NewEngine(registry)
+	if strict {
+		req.Options = &compose.ValidateOptions{Strict: true}
+	}
+	resp := engine.Validate(context.Background(), req)
 
 	if jsonOutput {
-		output, err := json.MarshalIndent(map[string]interface{}{
-			"valid":    true,
-			"warnings": []interface{}{},
-		}, "", "  ")
+		output, err := json.MarshalIndent(resp, "", "  ")
 		if err != nil {
 			return fmt.Errorf("failed to marshal JSON output: %w", err)
 		}
 		fmt.Println(string(output))
 	} else {
-		fmt.Printf("✓ Composition %s — structurally valid\n", file)
-		fmt.Println("  Note: Full constraint validation requires a running server with registered primitives.")
+		if resp.Valid {
+			fmt.Printf("✓ Composition %s — valid\n", file)
+		} else {
+			fmt.Printf("✗ Composition %s — validation failed\n", file)
+			for _, e := range resp.Errors {
+				fmt.Fprintf(os.Stderr, "  ERROR [%s]: %s\n", e.Code, e.Message)
+				if e.Suggestion != "" {
+					fmt.Fprintf(os.Stderr, "    Suggestion: %s\n", e.Suggestion)
+				}
+			}
+		}
+		for _, w := range resp.Warnings {
+			fmt.Fprintf(os.Stderr, "  WARN [%s]: %s\n", w.Code, w.Message)
+		}
+	}
+
+	if !resp.Valid {
+		return fmt.Errorf("composition validation failed")
 	}
 
 	return nil
