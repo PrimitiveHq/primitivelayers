@@ -55,6 +55,13 @@ List all primitives with optional filtering and pagination.
 | `page` | int | Page number (default: 1) |
 | `per_page` | int | Items per page (default: 20, max: 100) |
 
+**Pagination Behavior**:
+
+- Results are sorted by primitive `id` in ascending order.
+- `per_page` values above 100 are clamped to 100.
+- If `page` exceeds the total number of pages, an empty `primitives` array is returned with the correct `total` count.
+- Default page is 1 and default per_page is 20 when not specified.
+
 **Response** `200 OK`:
 
 ```json
