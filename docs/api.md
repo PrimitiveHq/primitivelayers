@@ -35,9 +35,7 @@ Returns the full discovery manifest.
   "constraints_url": "/.well-known/primitivelayers/constraints",
   "compose_url": "/.well-known/primitivelayers/compose",
   "authentication": {
-    "required": false,
-    "methods": ["bearer", "api-key"],
-    "scopes": ["compose:read", "compose:write", "compose:render"]
+    "required": false
   }
 }
 ```
@@ -66,6 +64,12 @@ List all primitives with optional filtering and pagination.
   "page": 1,
   "per_page": 20
 }
+```
+
+**Response** `400 Bad Request` (invalid or overlong `kind`/`intent` parameter):
+
+```json
+{ "error": "kind parameter contains invalid characters" }
 ```
 
 ### `GET /primitives/{id}`
@@ -178,6 +182,10 @@ Get constraints for a specific primitive.
 
 Validate a composition tree against registered primitives.
 
+> **Rate limiting:** This endpoint is throttled to 100 concurrent requests. When the limit is exceeded, the server responds with `503 Service Unavailable`.
+>
+> **Body size limit:** Request body is limited to 1 MB. Requests exceeding this limit will receive a `400 Bad Request` response.
+
 **Request Body**:
 
 ```json
@@ -268,6 +276,12 @@ Validate a composition tree against registered primitives.
   ],
   "warnings": []
 }
+```
+
+**Response** `415 Unsupported Media Type`:
+
+```json
+{ "error": "Content-Type must be application/json" }
 ```
 
 **Response** `400 Bad Request`:
