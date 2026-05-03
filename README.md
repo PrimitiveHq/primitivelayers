@@ -467,6 +467,8 @@ The container exposes port 8080 with a health check at `/.well-known/primitivela
 | `PL_LOG_LEVEL` | `info` | Log verbosity |
 | `PL_ENV` | `development` | Environment name |
 
+CORS: When no origins are configured, the server defaults to allowing `http://localhost:4200`. Configure `cors_origins` in the server config to customize allowed origins.
+
 ## Development
 
 ### Makefile Targets
@@ -474,9 +476,11 @@ The container exposes port 8080 with a health check at `/.well-known/primitivela
 ```bash
 make build        # Build CLI + dashboard binaries → bin/
 make test         # Run Go tests with -race
+make test-cover   # Run Go tests with coverage report (outputs coverage.html)
 make lint         # Run go vet
 make serve        # Build and start example dashboard
 make serve-dev    # Start dev server via CLI (port 4200)
+make dev          # Start dev server with hot-reload (requires air)
 
 make sdk-install  # Install TypeScript dependencies
 make sdk-build    # Build TypeScript SDK
