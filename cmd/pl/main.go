@@ -39,6 +39,9 @@ func main() {
 	rootCmd.AddCommand(snapshotCmd())
 	rootCmd.AddCommand(generateCmd())
 trootCmd.AddCommand(migrateCmd())
+trootCmd.AddCommand(publishCmd())
+trootCmd.AddCommand(installCmd())
+trootCmd.AddCommand(searchCmd())
 
 	if err := rootCmd.Execute(); err != nil {
 		fmt.Fprintln(os.Stderr, err)
