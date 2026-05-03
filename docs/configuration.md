@@ -52,6 +52,10 @@ The standalone server and Docker deployments use environment variables instead o
 | `PL_LOG_LEVEL` | `info` | Log verbosity: `debug`, `info`, `warn`, `error`. |
 | `PL_ENV` | `development` | Environment name: `development`, `staging`, `production`. |
 
+### CORS
+
+The server supports configurable CORS origins via `cors_origins` in the server config (or `Config.CORSOrigins` in the Go API). When no origins are configured, the server defaults to allowing `http://localhost:4200`. Set `cors_origins` to `["*"]` to allow all origins.
+
 See `.env.example` in the repository root for a ready-to-use template.
 
 ## Database / Storage
