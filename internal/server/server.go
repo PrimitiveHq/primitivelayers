@@ -165,6 +165,7 @@ type AuthInfo struct {
 	Scopes   []string `json:"scopes,omitempty"`
 }
 
+// handleDiscover returns the full discovery manifest including app info, runtime capabilities, and primitive summaries.
 func (s *Server) handleDiscover(w http.ResponseWriter, r *http.Request) {
 	prims := s.registry.List()
 	summaries := make([]primitives.PrimitiveSummary, 0, len(prims))
@@ -202,6 +203,7 @@ func (s *Server) handleDiscover(w http.ResponseWriter, r *http.Request) {
 	respondJSON(w, resp)
 }
 
+// handleListPrimitives returns a paginated, optionally filtered list of registered primitives.
 func (s *Server) handleListPrimitives(w http.ResponseWriter, r *http.Request) {
 	prims := s.registry.List()
 
@@ -306,6 +308,7 @@ func (s *Server) handleListPrimitives(w http.ResponseWriter, r *http.Request) {
 	respondJSON(w, resp)
 }
 
+// handleGetPrimitive returns the full definition of a single primitive by ID.
 func (s *Server) handleGetPrimitive(w http.ResponseWriter, r *http.Request) {
 	id := chi.URLParam(r, "id")
 	p, ok := s.registry.Get(id)
@@ -333,6 +336,7 @@ func (s *Server) handleGetPrimitive(w http.ResponseWriter, r *http.Request) {
 	respondJSON(w, resp)
 }
 
+// handleGetPrimitiveSchema returns the JSON schema for a primitive's config.
 func (s *Server) handleGetPrimitiveSchema(w http.ResponseWriter, r *http.Request) {
 	id := chi.URLParam(r, "id")
 	p, ok := s.registry.Get(id)
@@ -344,6 +348,7 @@ func (s *Server) handleGetPrimitiveSchema(w http.ResponseWriter, r *http.Request
 	respondJSON(w, p.Schema)
 }
 
+// handleGetPrimitiveVersions returns the version history for a primitive.
 func (s *Server) handleGetPrimitiveVersions(w http.ResponseWriter, r *http.Request) {
 	id := chi.URLParam(r, "id")
 	versions := s.registry.ListVersions(id)
@@ -366,6 +371,7 @@ func (s *Server) handleGetPrimitiveVersions(w http.ResponseWriter, r *http.Reque
 	})
 }
 
+// handleGetConstraints returns constraints for all registered primitives.
 func (s *Server) handleGetConstraints(w http.ResponseWriter, r *http.Request) {
 	prims := s.registry.List()
 	constraints := make(map[string]interface{})
@@ -381,6 +387,7 @@ func (s *Server) handleGetConstraints(w http.ResponseWriter, r *http.Request) {
 	})
 }
 
+// handleGetPrimitiveConstraints returns constraints for a specific primitive by ID.
 func (s *Server) handleGetPrimitiveConstraints(w http.ResponseWriter, r *http.Request) {
 	id := chi.URLParam(r, "id")
 	p, ok := s.registry.Get(id)
@@ -403,6 +410,7 @@ func (s *Server) handleGetPrimitiveConstraints(w http.ResponseWriter, r *http.Re
 	})
 }
 
+// handleValidateComposition validates a composition tree against registered primitives and constraints.
 func (s *Server) handleValidateComposition(w http.ResponseWriter, r *http.Request) {
 	ct := r.Header.Get("Content-Type")
 	if ct == "" || !strings.HasPrefix(ct, "application/json") {
@@ -422,6 +430,7 @@ func (s *Server) handleValidateComposition(w http.ResponseWriter, r *http.Reques
 	respondJSON(w, result)
 }
 
+// handleHealth returns server health status and registered primitive count.
 func (s *Server) handleHealth(w http.ResponseWriter, r *http.Request) {
 	respondJSON(w, map[string]interface{}{
 		"status":     "ok",
@@ -429,10 +438,12 @@ func (s *Server) handleHealth(w http.ResponseWriter, r *http.Request) {
 	})
 }
 
+// respondJSON writes v as a JSON response with HTTP 200 status.
 func respondJSON(w http.ResponseWriter, v interface{}) {
 	respondJSONStatus(w, http.StatusOK, v)
 }
 
+// respondJSONStatus writes v as a JSON response with the given HTTP status code.
 func respondJSONStatus(w http.ResponseWriter, status int, v interface{}) {
 	buf, err := json.Marshal(v)
 	if err != nil {
