@@ -15,6 +15,8 @@ import (
 	"github.com/go-chi/chi/v5"
 	"github.com/go-chi/chi/v5/middleware"
 	"github.com/primitivelayers/primitivelayers/internal/compose"
+	"github.com/primitivelayers/primitivelayers/internal/mcp"
+	"github.com/primitivelayers/primitivelayers/internal/render"
 	"github.com/primitivelayers/primitivelayers/pkg/primitives"
 )
 
@@ -37,6 +39,8 @@ type Server struct {
 	config   Config
 	registry *primitives.Registry
 	engine   *compose.Engine
+	renderer *render.Engine
+	mcp      *mcp.SSETransport
 }
 
 // New creates a new PrimitiveLayers server
@@ -55,10 +59,16 @@ func New(config Config, registry *primitives.Registry) *Server {
 	engine.SetMaxDepth(config.MaxDepth)
 	engine.SetMaxPrimitives(config.MaxPrimitives)
 
+	bridge := mcp.NewBridge(registry, engine, config.AppName, config.AppVersion)
+	sseTransport := mcp.NewSSETransport(bridge)
+	renderer := render.NewEngine(registry, engine)
+
 	return &Server{
 		config:   config,
 		registry: registry,
 		engine:   engine,
+		renderer: renderer,
+		mcp:      sseTransport,
 	}
 }
 
@@ -117,9 +127,14 @@ func (s *Server) Handler() chi.Router {
 
 	// Composition endpoints (rate-limited to prevent CPU exhaustion)
 	r.With(middleware.Throttle(100)).Post("/compose/validate", s.handleValidateComposition)
+	r.With(middleware.Throttle(100)).Post("/compose/render", s.handleRenderComposition)
 
 	// Health check
 	r.Get("/health", s.handleHealth)
+
+	// MCP endpoints
+	r.Get("/mcp/sse", s.mcp.HandleSSE)
+	r.Post("/mcp/message", s.mcp.HandleMessage)
 
 	return r
 }
@@ -427,6 +442,31 @@ func (s *Server) handleValidateComposition(w http.ResponseWriter, r *http.Reques
 	}
 
 	result := s.engine.Validate(r.Context(), req)
+	respondJSON(w, result)
+}
+
+// handleRenderComposition renders a composition using a specified render target.
+func (s *Server) handleRenderComposition(w http.ResponseWriter, r *http.Request) {
+	ct := r.Header.Get("Content-Type")
+	if ct == "" || !strings.HasPrefix(ct, "application/json") {
+		respondJSONStatus(w, http.StatusUnsupportedMediaType, map[string]string{"error": "Content-Type must be application/json"})
+		return
+	}
+
+	w.Header().Set("Cache-Control", "no-store")
+	r.Body = http.MaxBytesReader(w, r.Body, 1<<20)
+	var req render.RenderRequest
+	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+		respondJSONStatus(w, http.StatusBadRequest, map[string]string{"error": "invalid request body"})
+		return
+	}
+
+	result, err := s.renderer.Render(req)
+	if err != nil {
+		respondJSONStatus(w, http.StatusBadRequest, map[string]string{"error": err.Error()})
+		return
+	}
+
 	respondJSON(w, result)
 }
 
