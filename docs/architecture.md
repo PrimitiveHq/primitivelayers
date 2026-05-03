@@ -30,7 +30,7 @@ PrimitiveLayers uses a layered architecture separating public API types from int
 
 ## Dual-Model System
 
-PrimitiveLayers maintains two separate models for primitives:
+PrimitiveLayers maintains two layers of types for primitives:
 
 ### 1. Public SDK Types (`pkg/primitives/`)
 
@@ -39,13 +39,13 @@ The `pkg/primitives` package defines the **public-facing** Go types used by cons
 - `Registry` — a thread-safe in-memory registry for registering, querying, and versioning primitives.
 - Consumers import these types to define primitives programmatically (see `examples/dashboard/`).
 
-### 2. Internal Domain Types (`internal/model/`)
+### 2. Internal Composition Types (`internal/compose/`)
 
-The `internal/model` package defines types used by the **composition engine**:
+The `internal/compose` package defines types used by the **composition engine**:
 - Composition trees, data pipes, and validation results.
-- These types are not exported and are only used within `internal/compose/` and `internal/composition/`.
+- These types are not exported and are only used within `internal/compose/`.
 
-### Why Two Models?
+### Why Two Layers?
 
 - **Separation of concerns**: Public types are stable and minimal; internal types can evolve freely.
 - **Composition vs. definition**: Defining a primitive (public) is different from validating a composition tree (internal).
@@ -60,7 +60,6 @@ The `internal/model` package defines types used by the **composition engine**:
 | `internal/compose` | Composition engine with data pipe validation |
 | `internal/config` | Environment-based configuration |
 | `internal/version` | Semver breaking-change detection |
-| `internal/registry` | Registry service layer |
 | `pkg/primitives` | Public SDK types and thread-safe registry |
 | `sdk/typescript` | TypeScript SDK with builder API |
 
