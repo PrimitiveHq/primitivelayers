@@ -158,7 +158,10 @@ func validateComposition(file string, dir string, strict, jsonOutput bool) error
 
 	// Load primitives from --dir to build the registry
 	registry := primitives.NewRegistry()
-	primFiles, _ := filepath.Glob(filepath.Join(dir, "*.json"))
+	primFiles, err := filepath.Glob(filepath.Join(dir, "*.json"))
+	if err != nil {
+		return fmt.Errorf("invalid glob pattern for primitives directory %q: %w", dir, err)
+	}
 	for _, pf := range primFiles {
 		pdata, err := os.ReadFile(pf)
 		if err != nil {
