@@ -1,3 +1,5 @@
+// Package version implements semver breaking-change detection by comparing two
+// versions of a primitive and recommending an appropriate version bump.
 package version
 
 import (
@@ -208,6 +210,13 @@ func RecommendedBump(changes []Change) ChangeType {
 	return bump
 }
 
+// compareConfigSchemas detects breaking and non-breaking changes between two
+// JSON Schema config objects. It expects schemas following the JSON Schema
+// "object" structure with optional "properties" (map of property definitions)
+// and "required" (list of required property names). Changes are classified as:
+//   - Major (breaking): removed properties, newly required properties
+//   - Minor (additive): new optional properties
+//   - Major (breaking): existing optional property made required
 func compareConfigSchemas(oldConfig, newConfig map[string]interface{}, primID string) []Change {
 	var changes []Change
 

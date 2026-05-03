@@ -1,3 +1,5 @@
+// Package config provides environment-based configuration loading and validation
+// for the PrimitiveLayers server.
 package config
 
 import (

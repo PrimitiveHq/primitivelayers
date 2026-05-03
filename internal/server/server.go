@@ -1,3 +1,6 @@
+// Package server implements the PrimitiveLayers discovery protocol HTTP server,
+// providing REST endpoints for primitive registration, querying, constraint
+// inspection, and composition validation.
 package server
 
 import (
