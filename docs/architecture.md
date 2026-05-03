@@ -58,11 +58,8 @@ The `internal/model` package defines types used by the **composition engine**:
 | `cmd/server` | Standalone HTTP server |
 | `internal/server` | Discovery protocol server with full endpoint suite |
 | `internal/compose` | Composition engine with data pipe validation |
-| `internal/composition` | Tree-based composition validation |
 | `internal/config` | Environment-based configuration |
-| `internal/schema` | JSON Schema validation |
 | `internal/version` | Semver breaking-change detection |
-| `internal/store` | PostgreSQL persistence (optional) |
 | `internal/registry` | Registry service layer |
 | `pkg/primitives` | Public SDK types and thread-safe registry |
 | `sdk/typescript` | TypeScript SDK with builder API |
@@ -81,22 +78,16 @@ All endpoints are served under `/.well-known/primitivelayers/`:
 - `POST /compose/validate` — Composition validation
 - `GET /health` — Health check
 
-## Composition Engines
+## Composition Engine
 
-The project contains two composition validation packages:
+The project uses a single composition validation package:
 
 | Package | Status | Used By | Type System |
 |---|---|---|---|
 | `internal/compose` | **Active** | `internal/server`, `cmd/pl` | `pkg/primitives` (public SDK types) |
-| `internal/composition` | **Deprecated** | `internal/api`, `internal/discovery` | `internal/model` (internal domain types) |
 
-**`internal/compose`** is the primary engine. It validates composition trees using the public `pkg/primitives.Registry`, supports data pipe validation, constraint checking, and generates composition IDs. New code should use this engine.
-
-**`internal/composition`** is a legacy engine that operates on `internal/model` types. It is retained because `internal/api` and `internal/discovery` depend on `internal/model.Composition` trees. It should not be used in new code.
+**`internal/compose`** is the primary engine. It validates composition trees using the public `pkg/primitives.Registry`, supports data pipe validation, constraint checking, and generates composition IDs.
 
 ## Storage
 
-PrimitiveLayers supports two storage modes:
-
-- **In-memory** (default): Primitives are loaded from JSON files or registered programmatically. No database required.
-- **PostgreSQL** (optional): Set `PL_DATABASE_URL` to enable persistent storage via `internal/store`.
+PrimitiveLayers uses in-memory storage: primitives are loaded from JSON files or registered programmatically. No database required.
