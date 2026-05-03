@@ -4,13 +4,18 @@ import (
 	"encoding/json"
 	"log"
 	"net/http"
+	"net/url"
+	"regexp"
 	"strconv"
+	"strings"
 
 	"github.com/go-chi/chi/v5"
 	"github.com/go-chi/chi/v5/middleware"
 	"github.com/primitivelayers/primitivelayers/internal/compose"
 	"github.com/primitivelayers/primitivelayers/pkg/primitives"
 )
+
+var filterParamPattern = regexp.MustCompile(`^[a-zA-Z0-9_-]+$`)
 
 // Config holds server configuration
 type Config struct {
@@ -203,6 +208,10 @@ func (s *Server) handleListPrimitives(w http.ResponseWriter, r *http.Request) {
 		respondJSONStatus(w, http.StatusBadRequest, map[string]string{"error": "kind parameter too long"})
 		return
 	}
+	if kindFilter != "" && !filterParamPattern.MatchString(kindFilter) {
+		respondJSONStatus(w, http.StatusBadRequest, map[string]string{"error": "kind parameter contains invalid characters"})
+		return
+	}
 	if kindFilter != "" {
 		filtered := make([]*primitives.Primitive, 0)
 		for _, p := range prims {
@@ -217,6 +226,10 @@ func (s *Server) handleListPrimitives(w http.ResponseWriter, r *http.Request) {
 	intentFilter := r.URL.Query().Get("intent")
 	if len(intentFilter) > 256 {
 		respondJSONStatus(w, http.StatusBadRequest, map[string]string{"error": "intent parameter too long"})
+		return
+	}
+	if intentFilter != "" && !filterParamPattern.MatchString(intentFilter) {
+		respondJSONStatus(w, http.StatusBadRequest, map[string]string{"error": "intent parameter contains invalid characters"})
 		return
 	}
 	if intentFilter != "" {
@@ -244,9 +257,6 @@ func (s *Server) handleListPrimitives(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 	}
-	if page < 1 {
-		page = 1
-	}
 
 	perPage := 20
 	if perPageStr != "" {
@@ -259,6 +269,18 @@ func (s *Server) handleListPrimitives(w http.ResponseWriter, r *http.Request) {
 	}
 	if perPage < 1 || perPage > 100 {
 		perPage = 20
+	}
+
+	// Clamp page to valid range
+	totalPages := (total + perPage - 1) / perPage
+	if totalPages < 1 {
+		totalPages = 1
+	}
+	if page < 1 {
+		page = 1
+	}
+	if page > totalPages {
+		page = totalPages
 	}
 
 	start := (page - 1) * perPage
@@ -298,10 +320,10 @@ func (s *Server) handleGetPrimitive(w http.ResponseWriter, r *http.Request) {
 		"constraints": p.Constraints,
 		"metadata":    p.Metadata,
 		"_links": map[string]string{
-			"self":        "/.well-known/primitivelayers/primitives/" + p.ID,
-			"schema":      "/.well-known/primitivelayers/primitives/" + p.ID + "/schema",
-			"constraints": "/.well-known/primitivelayers/constraints/" + p.ID,
-			"versions":    "/.well-known/primitivelayers/primitives/" + p.ID + "/versions",
+			"self":        "/.well-known/primitivelayers/primitives/" + url.PathEscape(p.ID),
+			"schema":      "/.well-known/primitivelayers/primitives/" + url.PathEscape(p.ID) + "/schema",
+			"constraints": "/.well-known/primitivelayers/constraints/" + url.PathEscape(p.ID),
+			"versions":    "/.well-known/primitivelayers/primitives/" + url.PathEscape(p.ID) + "/versions",
 		},
 	}
 
@@ -379,6 +401,12 @@ func (s *Server) handleGetPrimitiveConstraints(w http.ResponseWriter, r *http.Re
 }
 
 func (s *Server) handleValidateComposition(w http.ResponseWriter, r *http.Request) {
+	ct := r.Header.Get("Content-Type")
+	if ct == "" || !strings.HasPrefix(ct, "application/json") {
+		respondJSONStatus(w, http.StatusUnsupportedMediaType, map[string]string{"error": "Content-Type must be application/json"})
+		return
+	}
+
 	w.Header().Set("Cache-Control", "no-store")
 	r.Body = http.MaxBytesReader(w, r.Body, 1<<20) // 1 MB limit
 	var req compose.ValidateRequest
