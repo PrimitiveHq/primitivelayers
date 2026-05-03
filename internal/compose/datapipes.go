@@ -26,7 +26,9 @@ func (e *Engine) checkDataPipes(tree *CompositionTree) []ValidationError {
 					Suggestion: "Use one of: jmespath, jsonpath, identity",
 				})
 			}
-			if len(pipe.Transform.Expression) > 1024 {
+			// Cap transform expressions at 1024 characters to prevent excessive
+		// memory use and potential ReDoS in downstream expression evaluators.
+		if len(pipe.Transform.Expression) > 1024 {
 				errors = append(errors, ValidationError{
 					Code:    "EXPRESSION_TOO_LONG",
 					Path:    pipePath + ".transform.expression",
