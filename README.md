@@ -129,28 +129,59 @@ Scaffolds a new PrimitiveLayers project:
 ```bash
 pl init my-project                       # Basic template
 pl init --template dashboard my-project  # Dashboard template
+pl init --sdk go my-project              # Use Go SDK instead of TypeScript
+pl init --no-git my-project              # Skip git initialization
 ```
 
+| Flag | Default | Description |
+|---|---|---|
+| `--template` | `basic` | Project template (`basic`, `dashboard`) |
+| `--sdk` | `typescript` | SDK language (`typescript`, `go`) |
+| `--no-git` | `false` | Skip git initialization |
+
 Creates the directory structure, `pl.config.json`, example primitives, and a quickstart README.
+
+#### Template Differences
+
+**`basic`** (default): Generates a minimal project with a single `example-widget` primitive that has a `title` config field and an `allowed_in: ["layout-*"]` constraint. Best for getting started.
+
+**`dashboard`**: Generates a richer project with a `metric-card` primitive that includes multiple config fields (`metric`, `label`, `format`, `show_trend`), dashboard-oriented constraints (`allowed_in: ["layout-*", "dashboard-*"]`, `max_instances: 20`), and metadata with tags. Best for exploring the full feature set.
 
 ### `pl validate`
 
 Validates primitive definitions against the schema:
 
 ```bash
-pl validate                 # Validates src/primitives/*.json
-pl validate --strict        # Strict mode — treats warnings as errors
-pl validate --json          # Output results as JSON
+pl validate                              # Validates src/primitives/*.json
+pl validate --strict                     # Strict mode — treats warnings as errors
+pl validate --json                       # Output results as JSON
+pl validate --dir path/to/primitives     # Custom primitives directory
+pl validate --composition comp.json      # Validate a composition file
 ```
+
+| Flag | Default | Description |
+|---|---|---|
+| `--strict` | `false` | Treat warnings as errors |
+| `--json` | `false` | Output results as JSON |
+| `--dir` | `src/primitives` | Directory containing primitive JSON files |
+| `--composition` | | Validate a specific composition file |
 
 ### `pl serve`
 
 Starts a local discovery server for development:
 
 ```bash
-pl serve                    # Default port 4200
-pl serve --port 8080        # Custom port
+pl serve                                 # Default: localhost:4200
+pl serve --port 8080                     # Custom port
+pl serve --host 0.0.0.0                  # Bind to all interfaces
+pl serve --dir path/to/primitives        # Custom primitives directory
 ```
+
+| Flag | Default | Description |
+|---|---|---|
+| `--port` | `4200` | Port number |
+| `--host` | `localhost` | Host to bind to |
+| `--dir` | `src/primitives` | Directory containing primitive JSON files |
 
 Serves the discovery protocol at `/.well-known/primitivelayers/`.
 
