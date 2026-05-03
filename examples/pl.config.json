@@ -1,0 +1,14 @@
+{
+  "name": "my-project",
+  "version": "0.1.0",
+  "primitives": {
+    "include": ["src/primitives/**/*.json"]
+  },
+  "validation": {
+    "strict": true,
+    "require_descriptions": true
+  },
+  "serve": {
+    "port": 4200
+  }
+}
