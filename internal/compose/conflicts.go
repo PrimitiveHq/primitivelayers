@@ -26,7 +26,7 @@ func (e *Engine) checkConflicts(tree *CompositionTree, counts map[string]int) []
 				seen[key] = true
 
 				errors = append(errors, ValidationError{
-					Code:       "CONFLICT",
+					Code:       ErrConflict,
 					Path:       "$",
 					Message:    fmt.Sprintf("Primitive %q conflicts with %q", primID, conflict),
 					Primitive:  primID,

@@ -20,7 +20,7 @@ func (e *Engine) checkDataPipes(tree *CompositionTree) []ValidationError {
 		if pipe.Transform != nil {
 			if !isValidTransformType(pipe.Transform.Type) {
 				errors = append(errors, ValidationError{
-					Code:       "INVALID_TRANSFORM_TYPE",
+					Code:       ErrInvalidTransformType,
 					Path:       pipePath + ".transform.type",
 					Message:    fmt.Sprintf("Unknown transform type %q; allowed: jmespath, jsonpath, identity", pipe.Transform.Type),
 					Suggestion: "Use one of: jmespath, jsonpath, identity",
@@ -30,7 +30,7 @@ func (e *Engine) checkDataPipes(tree *CompositionTree) []ValidationError {
 		// memory use and potential ReDoS in downstream expression evaluators.
 		if len(pipe.Transform.Expression) > 1024 {
 				errors = append(errors, ValidationError{
-					Code:    "EXPRESSION_TOO_LONG",
+					Code:    ErrExpressionTooLong,
 					Path:    pipePath + ".transform.expression",
 					Message: fmt.Sprintf("Transform expression is %d characters but maximum is 1024", len(pipe.Transform.Expression)),
 				})
@@ -41,7 +41,7 @@ func (e *Engine) checkDataPipes(tree *CompositionTree) []ValidationError {
 		fromPrimID, ok := instanceIDs[pipe.From.InstanceID]
 		if !ok {
 			errors = append(errors, ValidationError{
-				Code:    "INVALID_PIPE",
+				Code:    ErrInvalidPipe,
 				Path:    pipePath + ".from",
 				Message: fmt.Sprintf("Instance %q not found in composition", pipe.From.InstanceID),
 			})
@@ -52,7 +52,7 @@ func (e *Engine) checkDataPipes(tree *CompositionTree) []ValidationError {
 		toPrimID, ok := instanceIDs[pipe.To.InstanceID]
 		if !ok {
 			errors = append(errors, ValidationError{
-				Code:    "INVALID_PIPE",
+				Code:    ErrInvalidPipe,
 				Path:    pipePath + ".to",
 				Message: fmt.Sprintf("Instance %q not found in composition", pipe.To.InstanceID),
 			})
@@ -65,7 +65,7 @@ func (e *Engine) checkDataPipes(tree *CompositionTree) []ValidationError {
 
 		if fromOk && !hasOutputPort(fromDef, pipe.From.Port) {
 			errors = append(errors, ValidationError{
-				Code:    "INVALID_PORT",
+				Code:    ErrInvalidPort,
 				Path:    pipePath + ".from.port",
 				Message: fmt.Sprintf("Primitive %q has no output port %q", fromPrimID, pipe.From.Port),
 			})
@@ -73,7 +73,7 @@ func (e *Engine) checkDataPipes(tree *CompositionTree) []ValidationError {
 
 		if toOk && !hasInputPort(toDef, pipe.To.Port) {
 			errors = append(errors, ValidationError{
-				Code:    "INVALID_PORT",
+				Code:    ErrInvalidPort,
 				Path:    pipePath + ".to.port",
 				Message: fmt.Sprintf("Primitive %q has no input port %q", toPrimID, pipe.To.Port),
 			})

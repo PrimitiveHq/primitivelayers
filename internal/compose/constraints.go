@@ -26,7 +26,7 @@ func (e *Engine) checkConstraints(tree *CompositionTree) []ValidationError {
 	if rootDef.Constraints != nil && rootDef.Constraints.MaxInstances > 0 {
 		if instanceCounts[tree.Root.Primitive] > rootDef.Constraints.MaxInstances {
 			errors = append(errors, ValidationError{
-				Code:       "MAX_INSTANCES_EXCEEDED",
+				Code:       ErrMaxInstancesExceeded,
 				Path:       "$.root",
 				Message:    fmt.Sprintf("Primitive %q has %d instances but max is %d", tree.Root.Primitive, instanceCounts[tree.Root.Primitive], rootDef.Constraints.MaxInstances),
 				Primitive:  tree.Root.Primitive,
@@ -67,7 +67,7 @@ func (e *Engine) checkChildConstraints(children []ChildAssignment, parent *Primi
 		if childDef.Constraints != nil && len(childDef.Constraints.AllowedIn) > 0 {
 			if !matchesAnyPattern(parent.Primitive, childDef.Constraints.AllowedIn) {
 				errors = append(errors, ValidationError{
-					Code:       "CONSTRAINT_VIOLATION",
+					Code:       ErrConstraintViolation,
 					Path:       childPath,
 					Message:    fmt.Sprintf("Primitive %q is not allowed inside %q", child.Primitive, parent.Primitive),
 					Primitive:  child.Primitive,
@@ -81,7 +81,7 @@ func (e *Engine) checkChildConstraints(children []ChildAssignment, parent *Primi
 		if parentOk && parentDef.Constraints != nil && len(parentDef.Constraints.CanContain) > 0 {
 			if !matchesAnyPattern(child.Primitive, parentDef.Constraints.CanContain) {
 				errors = append(errors, ValidationError{
-					Code:       "CONSTRAINT_VIOLATION",
+					Code:       ErrConstraintViolation,
 					Path:       childPath,
 					Message:    fmt.Sprintf("Primitive %q cannot contain %q", parent.Primitive, child.Primitive),
 					Primitive:  parent.Primitive,
@@ -94,7 +94,7 @@ func (e *Engine) checkChildConstraints(children []ChildAssignment, parent *Primi
 		if childDef.Constraints != nil && childDef.Constraints.MaxInstances > 0 {
 			if counts[child.Primitive] > childDef.Constraints.MaxInstances {
 				errors = append(errors, ValidationError{
-					Code:       "MAX_INSTANCES_EXCEEDED",
+					Code:       ErrMaxInstancesExceeded,
 					Path:       childPath,
 					Message:    fmt.Sprintf("Primitive %q has %d instances but max is %d", child.Primitive, counts[child.Primitive], childDef.Constraints.MaxInstances),
 					Primitive:  child.Primitive,
@@ -110,7 +110,7 @@ func (e *Engine) checkChildConstraints(children []ChildAssignment, parent *Primi
 				case primitives.RelAncestor:
 					if !e.hasAncestor(tree, childPath, req.PrimitiveID) {
 						errors = append(errors, ValidationError{
-							Code:       "CONSTRAINT_VIOLATION",
+							Code:       ErrConstraintViolation,
 							Path:       childPath,
 							Message:    fmt.Sprintf("Primitive %q requires %q as an ancestor", child.Primitive, req.PrimitiveID),
 							Primitive:  child.Primitive,
@@ -121,7 +121,7 @@ func (e *Engine) checkChildConstraints(children []ChildAssignment, parent *Primi
 				case primitives.RelAnywhere:
 					if counts[req.PrimitiveID] == 0 {
 						errors = append(errors, ValidationError{
-							Code:       "CONSTRAINT_VIOLATION",
+							Code:       ErrConstraintViolation,
 							Path:       childPath,
 							Message:    fmt.Sprintf("Primitive %q requires %q to be present in the composition", child.Primitive, req.PrimitiveID),
 							Primitive:  child.Primitive,
@@ -150,7 +150,7 @@ func (e *Engine) checkChildConstraints(children []ChildAssignment, parent *Primi
 		childCount := len(children)
 		if parentDef.Constraints.MinChildren > 0 && childCount < parentDef.Constraints.MinChildren {
 			errors = append(errors, ValidationError{
-				Code:       "CONSTRAINT_VIOLATION",
+				Code:       ErrConstraintViolation,
 				Path:       parentPath,
 				Message:    fmt.Sprintf("Primitive %q requires at least %d children but has %d", parent.Primitive, parentDef.Constraints.MinChildren, childCount),
 				Primitive:  parent.Primitive,
@@ -159,7 +159,7 @@ func (e *Engine) checkChildConstraints(children []ChildAssignment, parent *Primi
 		}
 		if parentDef.Constraints.MaxChildren > 0 && childCount > parentDef.Constraints.MaxChildren {
 			errors = append(errors, ValidationError{
-				Code:       "CONSTRAINT_VIOLATION",
+				Code:       ErrConstraintViolation,
 				Path:       parentPath,
 				Message:    fmt.Sprintf("Primitive %q allows at most %d children but has %d", parent.Primitive, parentDef.Constraints.MaxChildren, childCount),
 				Primitive:  parent.Primitive,

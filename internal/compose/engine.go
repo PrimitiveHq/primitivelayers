@@ -59,7 +59,7 @@ func (e *Engine) Validate(ctx context.Context, req ValidateRequest) ValidateResp
 	if err := ctx.Err(); err != nil {
 		return ValidateResponse{
 			Valid:  false,
-			Errors: []ValidationError{{Code: "CANCELLED", Path: "$", Message: "Validation cancelled"}},
+			Errors: []ValidationError{{Code: ErrCancelled, Path: "$", Message: "Validation cancelled"}},
 		}
 	}
 
@@ -79,7 +79,7 @@ func (e *Engine) Validate(ctx context.Context, req ValidateRequest) ValidateResp
 	totalInstances := e.countInstances(&req.Composition.Root, nil, 0)
 	if totalInstances > e.maxPrimitives {
 		errors = append(errors, ValidationError{
-			Code:    "MAX_PRIMITIVES_EXCEEDED",
+			Code:    ErrMaxPrimitivesExceeded,
 			Path:    "$",
 			Message: fmt.Sprintf("Composition has %d primitive instances but maximum is %d", totalInstances, e.maxPrimitives),
 		})
@@ -94,7 +94,7 @@ func (e *Engine) Validate(ctx context.Context, req ValidateRequest) ValidateResp
 	if err := ctx.Err(); err != nil {
 		return ValidateResponse{
 			Valid:  false,
-			Errors: []ValidationError{{Code: "CANCELLED", Path: "$", Message: "Validation cancelled"}},
+			Errors: []ValidationError{{Code: ErrCancelled, Path: "$", Message: "Validation cancelled"}},
 		}
 	}
 	constraintErrors := e.checkConstraints(&req.Composition)
@@ -105,7 +105,7 @@ func (e *Engine) Validate(ctx context.Context, req ValidateRequest) ValidateResp
 		if err := ctx.Err(); err != nil {
 			return ValidateResponse{
 				Valid:  false,
-				Errors: []ValidationError{{Code: "CANCELLED", Path: "$", Message: "Validation cancelled"}},
+				Errors: []ValidationError{{Code: ErrCancelled, Path: "$", Message: "Validation cancelled"}},
 			}
 		}
 		pipeErrors := e.checkDataPipes(&req.Composition)

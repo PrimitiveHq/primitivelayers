@@ -27,7 +27,7 @@ func (e *Engine) resolveInstance(inst *PrimitiveInstance, jsonPath string, resol
 
 	if inst.Primitive == "" {
 		errors = append(errors, ValidationError{
-			Code:    "MISSING_PRIMITIVE",
+			Code:    ErrMissingPrimitive,
 			Path:    jsonPath + ".primitive",
 			Message: "Primitive ID is required",
 		})
@@ -47,7 +47,7 @@ func (e *Engine) resolveInstance(inst *PrimitiveInstance, jsonPath string, resol
 		p, err = e.registry.ResolveVersion(inst.Primitive, inst.Version)
 		if err != nil {
 			errors = append(errors, ValidationError{
-				Code:       "UNKNOWN_PRIMITIVE",
+				Code:       ErrUnknownPrimitive,
 				Path:       jsonPath,
 				Message:    fmt.Sprintf("Cannot resolve primitive %q version %q: %s", inst.Primitive, inst.Version, err),
 				Primitive:  inst.Primitive,
@@ -60,7 +60,7 @@ func (e *Engine) resolveInstance(inst *PrimitiveInstance, jsonPath string, resol
 		p, ok = e.registry.Get(inst.Primitive)
 		if !ok {
 			errors = append(errors, ValidationError{
-				Code:       "UNKNOWN_PRIMITIVE",
+				Code:       ErrUnknownPrimitive,
 				Path:       jsonPath,
 				Message:    fmt.Sprintf("Primitive %q is not registered", inst.Primitive),
 				Primitive:  inst.Primitive,
@@ -79,7 +79,7 @@ func (e *Engine) resolveChildren(children []ChildAssignment, parentPath string, 
 
 	if depth > e.maxDepth {
 		errors = append(errors, ValidationError{
-			Code:    "MAX_DEPTH_EXCEEDED",
+			Code:    ErrMaxDepthExceeded,
 			Path:    parentPath,
 			Message: fmt.Sprintf("Composition exceeds maximum depth of %d", e.maxDepth),
 		})

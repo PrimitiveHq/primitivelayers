@@ -1,5 +1,21 @@
 package compose
 
+// Error code constants used in validation responses.
+const (
+	ErrUnknownPrimitive      = "UNKNOWN_PRIMITIVE"
+	ErrMissingPrimitive      = "MISSING_PRIMITIVE"
+	ErrMaxDepthExceeded      = "MAX_DEPTH_EXCEEDED"
+	ErrMaxPrimitivesExceeded = "MAX_PRIMITIVES_EXCEEDED"
+	ErrMaxInstancesExceeded  = "MAX_INSTANCES_EXCEEDED"
+	ErrConstraintViolation   = "CONSTRAINT_VIOLATION"
+	ErrConflict              = "CONFLICT"
+	ErrInvalidPipe           = "INVALID_PIPE"
+	ErrInvalidPort           = "INVALID_PORT"
+	ErrInvalidTransformType  = "INVALID_TRANSFORM_TYPE"
+	ErrExpressionTooLong     = "EXPRESSION_TOO_LONG"
+	ErrCancelled             = "CANCELLED"
+)
+
 // CompositionTree represents a full composition
 type CompositionTree struct {
 	Root      PrimitiveInstance    `json:"root"`
