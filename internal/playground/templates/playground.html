@@ -6,224 +6,540 @@
   <title>{{.Title}}</title>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; }
-    body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; background: #f5f5f5; color: #333; }
-    .header { background: #1a1a2e; color: white; padding: 12px 24px; display: flex; align-items: center; gap: 16px; }
-    .header h1 { font-size: 18px; font-weight: 600; }
-    .header .badge { background: #e94560; padding: 2px 8px; border-radius: 4px; font-size: 12px; }
-    .container { display: grid; grid-template-columns: 280px 1fr 320px; height: calc(100vh - 48px); }
-    .catalog { background: white; border-right: 1px solid #ddd; overflow-y: auto; padding: 16px; }
-    .catalog h2 { font-size: 14px; color: #666; margin-bottom: 12px; text-transform: uppercase; letter-spacing: 1px; }
-    .catalog-item { border: 1px solid #e0e0e0; border-radius: 6px; padding: 10px; margin-bottom: 8px; cursor: grab; transition: box-shadow 0.2s; }
-    .catalog-item:hover { box-shadow: 0 2px 8px rgba(0,0,0,0.1); }
-    .catalog-item:active { cursor: grabbing; }
-    .catalog-item .kind { font-size: 10px; text-transform: uppercase; padding: 2px 6px; border-radius: 3px; display: inline-block; margin-bottom: 4px; }
-    .kind-ui { background: #e3f2fd; color: #1565c0; }
-    .kind-layout { background: #f3e5f5; color: #7b1fa2; }
-    .kind-data_source { background: #e8f5e9; color: #2e7d32; }
-    .kind-logic { background: #fff3e0; color: #e65100; }
-    .kind-composite { background: #fce4ec; color: #c62828; }
-    .catalog-item .name { font-weight: 600; font-size: 14px; }
-    .catalog-item .desc { font-size: 12px; color: #666; margin-top: 4px; }
-    .canvas { background: #fafafa; padding: 24px; overflow: auto; position: relative; }
-    .canvas .drop-zone { border: 2px dashed #ccc; border-radius: 8px; min-height: 200px; padding: 16px; text-align: center; color: #999; transition: border-color 0.2s, background 0.2s; }
-    .canvas .drop-zone.active { border-color: #e94560; background: #fff0f3; }
-    .canvas .comp-node { border: 2px solid #1a1a2e; border-radius: 8px; padding: 12px; margin: 8px 0; background: white; }
-    .canvas .comp-node .node-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
-    .canvas .comp-node .node-title { font-weight: 600; }
-    .canvas .comp-node .remove-btn { background: none; border: none; color: #e94560; cursor: pointer; font-size: 16px; }
-    .canvas .comp-node .children-zone { border: 1px dashed #ccc; border-radius: 4px; min-height: 60px; padding: 8px; margin-top: 8px; }
-    .panel { background: white; border-left: 1px solid #ddd; padding: 16px; overflow-y: auto; }
-    .panel h2 { font-size: 14px; color: #666; margin-bottom: 12px; text-transform: uppercase; letter-spacing: 1px; }
-    .panel .errors { color: #c62828; font-size: 13px; }
-    .panel .errors .error-item { background: #ffebee; padding: 8px; border-radius: 4px; margin-bottom: 6px; }
-    .panel .valid { color: #2e7d32; font-size: 13px; background: #e8f5e9; padding: 8px; border-radius: 4px; }
-    .btn { padding: 8px 16px; border: none; border-radius: 4px; cursor: pointer; font-size: 13px; font-weight: 600; }
-    .btn-primary { background: #1a1a2e; color: white; }
-    .btn-primary:hover { background: #16213e; }
-    .btn-export { background: #e94560; color: white; }
-    .btn-export:hover { background: #c81d45; }
-    .actions { display: flex; gap: 8px; margin-bottom: 16px; }
-    #json-output { width: 100%; height: 200px; font-family: monospace; font-size: 12px; border: 1px solid #ddd; border-radius: 4px; padding: 8px; resize: vertical; }
-    .search-box { width: 100%; padding: 8px; border: 1px solid #ddd; border-radius: 4px; margin-bottom: 12px; font-size: 13px; }
+    body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; background: #0f0f1a; color: #e0e0e0; }
+    .header { background: #1a1a2e; color: white; padding: 10px 24px; display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid #2a2a3e; }
+    .header-left { display: flex; align-items: center; gap: 12px; }
+    .header h1 { font-size: 16px; font-weight: 600; }
+    .header .badge { background: #e94560; padding: 2px 8px; border-radius: 4px; font-size: 11px; }
+    .header-actions { display: flex; gap: 8px; align-items: center; }
+    .container { display: grid; grid-template-columns: 260px 1fr 300px; height: calc(100vh - 44px); }
+    /* Palette Panel */
+    .palette { background: #16162a; border-right: 1px solid #2a2a3e; overflow-y: auto; display: flex; flex-direction: column; }
+    .palette-header { padding: 12px 14px 8px; }
+    .palette-header h2 { font-size: 11px; color: #888; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 8px; }
+    .search-box { width: 100%; padding: 7px 10px; border: 1px solid #2a2a3e; border-radius: 6px; background: #1e1e36; color: #e0e0e0; font-size: 12px; outline: none; }
+    .search-box:focus { border-color: #e94560; }
+    .palette-list { flex: 1; overflow-y: auto; padding: 0 10px 10px; }
+    .palette-group { margin-bottom: 12px; }
+    .palette-group-title { font-size: 10px; color: #666; text-transform: uppercase; letter-spacing: 1px; padding: 6px 4px; border-bottom: 1px solid #222; margin-bottom: 4px; }
+    .p-item { border: 1px solid #2a2a3e; border-radius: 6px; padding: 8px 10px; margin-bottom: 4px; cursor: grab; transition: all 0.15s; background: #1c1c32; }
+    .p-item:hover { border-color: #e94560; background: #22223a; transform: translateX(2px); }
+    .p-item:active { cursor: grabbing; opacity: 0.7; }
+    .p-item .kind-badge { font-size: 9px; text-transform: uppercase; padding: 1px 5px; border-radius: 3px; display: inline-block; font-weight: 600; }
+    .kind-ui { background: #1e3a5f; color: #64b5f6; }
+    .kind-layout { background: #3a1e5f; color: #ce93d8; }
+    .kind-data_source { background: #1e4d2e; color: #81c784; }
+    .kind-logic { background: #5f3a1e; color: #ffb74d; }
+    .kind-composite { background: #5f1e2e; color: #ef9a9a; }
+    .p-item .p-name { font-weight: 600; font-size: 13px; margin-top: 3px; }
+    .p-item .p-desc { font-size: 11px; color: #888; margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .p-item .p-constraints { font-size: 10px; color: #666; margin-top: 4px; display: flex; gap: 4px; flex-wrap: wrap; }
+    .p-item .constraint-tag { background: #262640; padding: 1px 4px; border-radius: 2px; }
+    /* Canvas */
+    .canvas { background: #12121f; overflow: auto; position: relative; display: flex; flex-direction: column; }
+    .canvas-toolbar { padding: 8px 16px; display: flex; gap: 6px; align-items: center; background: #1a1a2e; border-bottom: 1px solid #2a2a3e; }
+    .canvas-area { flex: 1; padding: 20px; overflow: auto; }
+    .drop-zone { border: 2px dashed #333; border-radius: 8px; min-height: 200px; padding: 24px; text-align: center; color: #555; transition: all 0.2s; display: flex; align-items: center; justify-content: center; flex-direction: column; gap: 8px; }
+    .drop-zone.active { border-color: #e94560; background: rgba(233,69,96,0.05); }
+    .drop-zone .drop-icon { font-size: 32px; opacity: 0.3; }
+    .comp-node { border: 2px solid #2a2a3e; border-radius: 8px; margin: 6px 0; background: #1c1c32; transition: border-color 0.2s; }
+    .comp-node:hover { border-color: #444; }
+    .comp-node.selected { border-color: #e94560; box-shadow: 0 0 0 1px rgba(233,69,96,0.3); }
+    .comp-node.has-error { border-color: #c62828; }
+    .comp-node.has-warning { border-color: #f57c00; }
+    .node-header { display: flex; justify-content: space-between; align-items: center; padding: 8px 12px; border-bottom: 1px solid #2a2a3e; cursor: pointer; }
+    .node-title { font-weight: 600; font-size: 13px; display: flex; align-items: center; gap: 6px; }
+    .node-actions { display: flex; gap: 4px; }
+    .node-btn { background: none; border: none; color: #888; cursor: pointer; font-size: 14px; padding: 2px 4px; border-radius: 3px; }
+    .node-btn:hover { color: #e94560; background: rgba(233,69,96,0.1); }
+    .node-config { padding: 6px 12px; font-size: 11px; color: #888; background: #18182c; border-bottom: 1px solid #222; }
+    .children-zone { border: 1px dashed #333; border-radius: 4px; min-height: 40px; padding: 6px; margin: 8px; transition: all 0.2s; }
+    .children-zone.active { border-color: #e94560; background: rgba(233,69,96,0.05); }
+    .children-zone.empty-hint { display: flex; align-items: center; justify-content: center; }
+    .children-zone .hint-text { color: #444; font-size: 11px; }
+    /* Right Panel */
+    .right-panel { background: #16162a; border-left: 1px solid #2a2a3e; display: flex; flex-direction: column; overflow: hidden; }
+    .panel-tabs { display: flex; border-bottom: 1px solid #2a2a3e; }
+    .panel-tab { flex: 1; padding: 8px; text-align: center; font-size: 11px; text-transform: uppercase; letter-spacing: 1px; color: #888; cursor: pointer; border-bottom: 2px solid transparent; }
+    .panel-tab.active { color: #e94560; border-bottom-color: #e94560; }
+    .panel-content { flex: 1; overflow-y: auto; padding: 12px; }
+    .panel-section { margin-bottom: 16px; }
+    .panel-section h3 { font-size: 11px; color: #888; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 8px; }
+    .prop-row { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; }
+    .prop-label { font-size: 12px; color: #aaa; min-width: 80px; }
+    .prop-input { flex: 1; padding: 5px 8px; background: #1e1e36; border: 1px solid #2a2a3e; border-radius: 4px; color: #e0e0e0; font-size: 12px; outline: none; }
+    .prop-input:focus { border-color: #e94560; }
+    .validation-list { display: flex; flex-direction: column; gap: 6px; }
+    .v-item { padding: 8px 10px; border-radius: 6px; font-size: 12px; }
+    .v-error { background: rgba(198,40,40,0.15); border: 1px solid rgba(198,40,40,0.3); color: #ef9a9a; }
+    .v-warning { background: rgba(245,124,0,0.15); border: 1px solid rgba(245,124,0,0.3); color: #ffcc80; }
+    .v-valid { background: rgba(46,125,50,0.15); border: 1px solid rgba(46,125,50,0.3); color: #81c784; }
+    .v-item code { font-size: 10px; background: rgba(0,0,0,0.2); padding: 1px 4px; border-radius: 2px; }
+    .v-item .suggestion { font-size: 11px; color: #aaa; margin-top: 4px; font-style: italic; }
+    .constraint-viz { display: flex; flex-direction: column; gap: 4px; }
+    .c-row { display: flex; align-items: center; gap: 6px; font-size: 12px; padding: 4px 8px; background: #1e1e36; border-radius: 4px; }
+    .c-icon { font-size: 14px; }
+    .c-allowed { color: #81c784; }
+    .c-denied { color: #ef9a9a; }
+    /* Buttons */
+    .btn { padding: 6px 14px; border: none; border-radius: 4px; cursor: pointer; font-size: 12px; font-weight: 600; transition: all 0.15s; }
+    .btn-primary { background: #e94560; color: white; }
+    .btn-primary:hover { background: #d63851; }
+    .btn-secondary { background: #2a2a3e; color: #e0e0e0; }
+    .btn-secondary:hover { background: #3a3a4e; }
+    .btn-icon { background: none; border: 1px solid #2a2a3e; color: #aaa; padding: 5px 8px; border-radius: 4px; cursor: pointer; font-size: 12px; }
+    .btn-icon:hover { border-color: #e94560; color: #e94560; }
+    #json-output { width: 100%; height: 180px; font-family: 'SF Mono', Monaco, monospace; font-size: 11px; border: 1px solid #2a2a3e; border-radius: 4px; padding: 8px; resize: vertical; background: #1e1e36; color: #81c784; }
+    .share-url { width: 100%; padding: 6px 8px; background: #1e1e36; border: 1px solid #2a2a3e; border-radius: 4px; color: #64b5f6; font-size: 11px; font-family: monospace; margin-top: 8px; }
+    .status-bar { font-size: 11px; color: #888; display: flex; align-items: center; gap: 6px; }
+    .status-dot { width: 6px; height: 6px; border-radius: 50%; }
+    .status-dot.valid { background: #81c784; }
+    .status-dot.invalid { background: #ef9a9a; }
+    .status-dot.pending { background: #ffb74d; }
+    .depth-indicator { font-size: 10px; color: #555; position: absolute; left: -18px; top: 8px; }
   </style>
 </head>
 <body>
   <div class="header">
-    <h1>PrimitiveLayers Playground</h1>
-    <span class="badge">Beta</span>
+    <div class="header-left">
+      <h1>🧱 PrimitiveLayers Playground</h1>
+      <span class="badge">v2</span>
+    </div>
+    <div class="header-actions">
+      <div class="status-bar">
+        <span class="status-dot pending" id="status-dot"></span>
+        <span id="status-text">Ready</span>
+      </div>
+      <button class="btn-icon" onclick="shareComposition()" title="Share">🔗 Share</button>
+      <button class="btn-icon" onclick="importComposition()" title="Import">📥 Import</button>
+    </div>
   </div>
   <div class="container">
-    <div class="catalog">
-      <h2>Primitives</h2>
-      <input type="text" class="search-box" id="search" placeholder="Search primitives..." oninput="filterCatalog()">
-      <div id="catalog-list"></div>
+    <!-- Palette Panel -->
+    <div class="palette">
+      <div class="palette-header">
+        <h2>Component Palette</h2>
+        <input type="text" class="search-box" id="search" placeholder="Search primitives..." oninput="filterCatalog()">
+      </div>
+      <div class="palette-list" id="catalog-list"></div>
     </div>
+    <!-- Canvas -->
     <div class="canvas">
-      <div class="actions">
-        <button class="btn btn-primary" onclick="validateComposition()">Validate</button>
-        <button class="btn btn-export" onclick="exportComposition()">Export JSON</button>
-        <button class="btn" onclick="clearCanvas()">Clear</button>
+      <div class="canvas-toolbar">
+        <button class="btn btn-primary" onclick="validateComposition()">▶ Validate</button>
+        <button class="btn btn-secondary" onclick="exportComposition()">↓ Export</button>
+        <button class="btn btn-secondary" onclick="clearCanvas()">✕ Clear</button>
+        <span style="flex:1"></span>
+        <span class="status-bar"><span id="node-count">0</span> nodes · depth <span id="depth-count">0</span></span>
       </div>
-      <div id="composition-canvas" class="drop-zone" ondrop="handleDrop(event)" ondragover="handleDragOver(event)" ondragleave="handleDragLeave(event)">
-        Drop primitives here to start composing
+      <div class="canvas-area">
+        <div id="composition-canvas" class="drop-zone" ondrop="handleDrop(event)" ondragover="handleDragOver(event)" ondragleave="handleDragLeave(event)">
+          <span class="drop-icon">🧱</span>
+          <span>Drag primitives here to start composing</span>
+          <span style="font-size:11px;color:#444">Or paste a composition URL to load</span>
+        </div>
       </div>
     </div>
-    <div class="panel">
-      <h2>Validation</h2>
-      <div id="validation-result"></div>
-      <h2 style="margin-top:16px">Composition JSON</h2>
-      <textarea id="json-output" readonly></textarea>
+    <!-- Right Panel with Tabs -->
+    <div class="right-panel">
+      <div class="panel-tabs">
+        <div class="panel-tab active" onclick="switchTab('properties')">Properties</div>
+        <div class="panel-tab" onclick="switchTab('validation')">Validation</div>
+        <div class="panel-tab" onclick="switchTab('json')">JSON</div>
+      </div>
+      <div class="panel-content" id="panel-properties">
+        <div class="panel-section">
+          <h3>Composition</h3>
+          <div class="prop-row">
+            <span class="prop-label">Name</span>
+            <input class="prop-input" id="comp-name" value="Untitled" oninput="updateMetadata()">
+          </div>
+          <div class="prop-row">
+            <span class="prop-label">Description</span>
+            <input class="prop-input" id="comp-desc" placeholder="Optional description" oninput="updateMetadata()">
+          </div>
+        </div>
+        <div class="panel-section" id="node-properties">
+          <h3>Selected Node</h3>
+          <p style="font-size:12px;color:#666">Click a node to edit its properties</p>
+        </div>
+        <div class="panel-section" id="constraint-panel">
+          <h3>Constraints</h3>
+          <div id="constraint-viz" class="constraint-viz">
+            <p style="font-size:12px;color:#666">Select a node to view constraints</p>
+          </div>
+        </div>
+      </div>
+      <div class="panel-content" id="panel-validation" style="display:none">
+        <div class="panel-section">
+          <h3>Validation Results</h3>
+          <div id="validation-result" class="validation-list">
+            <p style="font-size:12px;color:#666">Click Validate or add primitives to see results</p>
+          </div>
+        </div>
+      </div>
+      <div class="panel-content" id="panel-json" style="display:none">
+        <div class="panel-section">
+          <h3>Composition JSON</h3>
+          <textarea id="json-output" readonly></textarea>
+          <input class="share-url" id="share-url" readonly placeholder="Share URL will appear here" onclick="this.select()">
+        </div>
+      </div>
     </div>
   </div>
   <script>
     const primitives = {{.Primitives}};
     const basePath = "{{.BasePath}}";
-    let composition = { root: null, data_pipes: [], metadata: { name: "Untitled" } };
+    let composition = { root: null, data_pipes: [], metadata: { name: "Untitled", description: "" } };
+    let selectedPath = null;
+    let validationTimer = null;
+    let lastValidation = null;
+    let nodeIdCounter = 0;
 
+    function generateNodeId() { return 'n_' + (++nodeIdCounter); }
+
+    // Group primitives by kind
     function renderCatalog(items) {
       const list = document.getElementById('catalog-list');
-      list.innerHTML = items.map(p => `
-        <div class="catalog-item" draggable="true" ondragstart="handleDragStart(event, '${p.id}')" data-id="${p.id}">
-          <span class="kind kind-${p.kind}">${p.kind}</span>
-          <div class="name">${p.id}</div>
-          <div class="desc">${p.description || p.intent || ''}</div>
-        </div>
-      `).join('');
+      const groups = {};
+      items.forEach(p => {
+        const k = p.kind || 'other';
+        if (!groups[k]) groups[k] = [];
+        groups[k].push(p);
+      });
+      let html = '';
+      Object.keys(groups).sort().forEach(kind => {
+        html += `<div class="palette-group"><div class="palette-group-title">${kind} (${groups[kind].length})</div>`;
+        groups[kind].forEach(p => {
+          const constraints = [];
+          if (p.can_contain) constraints.push('can_contain: ' + p.can_contain);
+          if (p.allowed_in) constraints.push('allowed_in: ' + p.allowed_in);
+          html += `<div class="p-item" draggable="true" ondragstart="handleDragStart(event, '${p.id}')" data-id="${p.id}" title="${p.description || p.intent || ''}">
+            <span class="kind-badge kind-${kind}">${kind}</span>
+            <div class="p-name">${p.id}</div>
+            <div class="p-desc">${p.description || p.intent || ''}</div>
+            ${constraints.length ? '<div class="p-constraints">' + constraints.map(c => '<span class="constraint-tag">' + c + '</span>').join('') + '</div>' : ''}
+          </div>`;
+        });
+        html += '</div>';
+      });
+      list.innerHTML = html;
     }
 
     function filterCatalog() {
       const q = document.getElementById('search').value.toLowerCase();
-      const filtered = primitives.filter(p => p.id.includes(q) || (p.description || '').toLowerCase().includes(q));
+      const filtered = primitives.filter(p => p.id.toLowerCase().includes(q) || (p.description || '').toLowerCase().includes(q) || (p.kind || '').toLowerCase().includes(q));
       renderCatalog(filtered);
     }
 
-    function handleDragStart(e, id) {
-      e.dataTransfer.setData('text/plain', id);
-    }
-
-    function handleDragOver(e) {
-      e.preventDefault();
-      e.currentTarget.classList.add('active');
-    }
-
-    function handleDragLeave(e) {
-      e.currentTarget.classList.remove('active');
-    }
+    function handleDragStart(e, id) { e.dataTransfer.setData('text/plain', id); e.dataTransfer.effectAllowed = 'copy'; }
+    function handleDragOver(e) { e.preventDefault(); e.currentTarget.classList.add('active'); }
+    function handleDragLeave(e) { e.currentTarget.classList.remove('active'); }
 
     function handleDrop(e) {
-      e.preventDefault();
-      e.currentTarget.classList.remove('active');
+      e.preventDefault(); e.currentTarget.classList.remove('active');
       const id = e.dataTransfer.getData('text/plain');
-      addToComposition(id, e.currentTarget);
-    }
-
-    function addToComposition(id, target) {
+      if (!id) return;
       if (!composition.root) {
-        composition.root = { primitive: id, config: {}, children: [] };
+        composition.root = { primitive: id, instance_id: generateNodeId(), config: {}, children: [] };
       } else {
-        composition.root.children.push({ slot: 'default', primitive: id, config: {}, children: [] });
+        composition.root.children.push({ slot: 'default', primitive: id, instance_id: generateNodeId(), config: {}, children: [] });
       }
-      renderCanvas();
+      renderCanvas(); updateJSON(); scheduleValidation();
+    }
+
+    function handleChildDrop(e, path) {
+      e.preventDefault(); e.stopPropagation(); e.currentTarget.classList.remove('active');
+      const id = e.dataTransfer.getData('text/plain');
+      if (!id) return;
+      const parent = getNodeByPath(path);
+      if (parent) {
+        parent.children = parent.children || [];
+        parent.children.push({ slot: 'default', primitive: id, instance_id: generateNodeId(), config: {}, children: [] });
+      }
+      renderCanvas(); updateJSON(); scheduleValidation();
+    }
+
+    function getNodeByPath(path) {
+      if (!path || !composition.root) return null;
+      const parts = path.split('.');
+      let node = composition.root;
+      for (let i = 1; i < parts.length; i++) {
+        const idx = parseInt(parts[i]);
+        if (!node.children || idx >= node.children.length) return null;
+        node = node.children[idx];
+      }
+      return node;
+    }
+
+    function removeNode(path) {
+      if (path === 'root') { composition.root = null; }
+      else {
+        const parts = path.split('.');
+        const idx = parseInt(parts.pop());
+        const parent = parts.length <= 1 ? composition.root : getNodeByPath(parts.join('.'));
+        if (parent && parent.children) parent.children.splice(idx, 1);
+      }
+      if (selectedPath === path) { selectedPath = null; renderNodeProperties(null); }
+      renderCanvas(); updateJSON(); scheduleValidation();
+    }
+
+    function selectNode(path, e) {
+      if (e) e.stopPropagation();
+      selectedPath = path;
+      const node = path === 'root' ? composition.root : getNodeByPath(path);
+      document.querySelectorAll('.comp-node').forEach(n => n.classList.remove('selected'));
+      if (e) e.currentTarget.closest('.comp-node').classList.add('selected');
+      renderNodeProperties(node);
+      renderConstraints(node);
+    }
+
+    function renderNodeProperties(node) {
+      const panel = document.getElementById('node-properties');
+      if (!node) { panel.innerHTML = '<h3>Selected Node</h3><p style="font-size:12px;color:#666">Click a node to edit its properties</p>'; return; }
+      const p = primitives.find(pr => pr.id === node.primitive);
+      let html = `<h3>${node.primitive}</h3>`;
+      html += `<div class="prop-row"><span class="prop-label">Instance ID</span><input class="prop-input" value="${node.instance_id || ''}" onchange="updateNodeProp('instance_id', this.value)"></div>`;
+      html += `<div class="prop-row"><span class="prop-label">Slot</span><input class="prop-input" value="${node.slot || 'default'}" onchange="updateNodeProp('slot', this.value)"></div>`;
+      html += `<div class="prop-row"><span class="prop-label">Version</span><input class="prop-input" value="${node.version || ''}" placeholder="latest" onchange="updateNodeProp('version', this.value)"></div>`;
+      html += '<h3 style="margin-top:12px">Config</h3>';
+      const configKeys = node.config ? Object.keys(node.config) : [];
+      configKeys.forEach(key => {
+        html += `<div class="prop-row"><span class="prop-label">${key}</span><input class="prop-input" value="${JSON.stringify(node.config[key])}" onchange="updateConfigProp('${key}', this.value)"></div>`;
+      });
+      html += `<div style="margin-top:8px"><button class="btn btn-secondary" onclick="addConfigProp()">+ Add Property</button></div>`;
+      panel.innerHTML = html;
+    }
+
+    function renderConstraints(node) {
+      const viz = document.getElementById('constraint-viz');
+      if (!node) { viz.innerHTML = '<p style="font-size:12px;color:#666">Select a node to view constraints</p>'; return; }
+      const p = primitives.find(pr => pr.id === node.primitive);
+      if (!p) { viz.innerHTML = '<p style="font-size:12px;color:#666">Unknown primitive</p>'; return; }
+      let html = '';
+      if (p.can_contain) {
+        html += `<div class="c-row"><span class="c-icon c-allowed">✓</span> Can contain: ${Array.isArray(p.can_contain) ? p.can_contain.join(', ') : p.can_contain}</div>`;
+      }
+      if (p.allowed_in) {
+        html += `<div class="c-row"><span class="c-icon c-allowed">✓</span> Allowed in: ${Array.isArray(p.allowed_in) ? p.allowed_in.join(', ') : p.allowed_in}</div>`;
+      }
+      if (p.max_children !== undefined) {
+        html += `<div class="c-row"><span class="c-icon">📦</span> Max children: ${p.max_children}</div>`;
+      }
+      if (node.children && node.children.length > 0) {
+        html += `<div class="c-row"><span class="c-icon">🔗</span> Current children: ${node.children.length}</div>`;
+      }
+      viz.innerHTML = html || '<p style="font-size:12px;color:#666">No constraint info available</p>';
+    }
+
+    function updateNodeProp(prop, value) {
+      const node = selectedPath === 'root' ? composition.root : getNodeByPath(selectedPath);
+      if (node) { node[prop] = value; updateJSON(); scheduleValidation(); }
+    }
+
+    function updateConfigProp(key, value) {
+      const node = selectedPath === 'root' ? composition.root : getNodeByPath(selectedPath);
+      if (node) {
+        try { node.config[key] = JSON.parse(value); } catch { node.config[key] = value; }
+        updateJSON(); scheduleValidation();
+      }
+    }
+
+    function addConfigProp() {
+      const node = selectedPath === 'root' ? composition.root : getNodeByPath(selectedPath);
+      if (node) {
+        const key = prompt('Property name:');
+        if (key) { node.config = node.config || {}; node.config[key] = ''; renderNodeProperties(node); updateJSON(); }
+      }
+    }
+
+    function updateMetadata() {
+      composition.metadata = composition.metadata || {};
+      composition.metadata.name = document.getElementById('comp-name').value;
+      composition.metadata.description = document.getElementById('comp-desc').value;
       updateJSON();
     }
 
-    function removeNode(index) {
-      if (index === -1) {
-        composition.root = null;
-      } else {
-        composition.root.children.splice(index, 1);
-      }
-      renderCanvas();
-      updateJSON();
+    function countNodes(node) {
+      if (!node) return 0;
+      let count = 1;
+      (node.children || []).forEach(c => { count += countNodes(c); });
+      return count;
+    }
+
+    function maxDepth(node, d) {
+      if (!node) return 0;
+      let max = d;
+      (node.children || []).forEach(c => { max = Math.max(max, maxDepth(c, d + 1)); });
+      return max;
     }
 
     function renderCanvas() {
       const canvas = document.getElementById('composition-canvas');
       if (!composition.root) {
-        canvas.innerHTML = 'Drop primitives here to start composing';
+        canvas.innerHTML = '<span class="drop-icon">🧱</span><span>Drag primitives here to start composing</span>';
         canvas.className = 'drop-zone';
+      } else {
+        canvas.className = '';
+        canvas.innerHTML = renderNode(composition.root, 'root', 0);
+      }
+      document.getElementById('node-count').textContent = countNodes(composition.root);
+      document.getElementById('depth-count').textContent = maxDepth(composition.root, 1);
+    }
+
+    function renderNode(node, path, depth) {
+      const p = primitives.find(pr => pr.id === node.primitive);
+      const kind = p ? p.kind : 'unknown';
+      const errors = lastValidation && lastValidation.errors ? lastValidation.errors.filter(e => e.path && e.path.includes(node.instance_id || node.primitive)) : [];
+      const errorClass = errors.length > 0 ? ' has-error' : '';
+      const selectedClass = selectedPath === path ? ' selected' : '';
+      const childrenHTML = (node.children || []).map((c, i) => renderNode(c, path + '.' + i, depth + 1)).join('');
+      const configPreview = node.config && Object.keys(node.config).length > 0 ? Object.entries(node.config).map(([k,v]) => `${k}: ${JSON.stringify(v)}`).join(', ') : '';
+      return `
+        <div class="comp-node${errorClass}${selectedClass}" onclick="selectNode('${path}', event)">
+          <div class="node-header">
+            <span class="node-title"><span class="kind-badge kind-${kind}">${kind}</span> ${node.primitive}${node.instance_id ? ' <code style="font-size:10px;color:#666">#' + node.instance_id + '</code>' : ''}</span>
+            <div class="node-actions">
+              <button class="node-btn" onclick="event.stopPropagation();duplicateNode('${path}')" title="Duplicate">⧉</button>
+              <button class="node-btn" onclick="event.stopPropagation();removeNode('${path}')" title="Remove">✕</button>
+            </div>
+          </div>
+          ${configPreview ? '<div class="node-config">' + configPreview + '</div>' : ''}
+          ${errors.map(e => '<div style="padding:4px 12px;font-size:11px;color:#ef9a9a;background:rgba(198,40,40,0.1)">⚠ ' + e.message + '</div>').join('')}
+          <div class="children-zone${node.children && node.children.length === 0 ? ' empty-hint' : ''}" ondrop="handleChildDrop(event, '${path}')" ondragover="handleDragOver(event)" ondragleave="handleDragLeave(event)">
+            ${childrenHTML || '<span class="hint-text">Drop children here</span>'}
+          </div>
+        </div>`;
+    }
+
+    function duplicateNode(path) {
+      const node = path === 'root' ? composition.root : getNodeByPath(path);
+      if (!node || path === 'root') return;
+      const parts = path.split('.');
+      const idx = parseInt(parts.pop());
+      const parent = parts.length <= 1 ? composition.root : getNodeByPath(parts.join('.'));
+      if (parent && parent.children) {
+        const clone = JSON.parse(JSON.stringify(node));
+        clone.instance_id = generateNodeId();
+        parent.children.splice(idx + 1, 0, clone);
+        renderCanvas(); updateJSON(); scheduleValidation();
+      }
+    }
+
+    function scheduleValidation() {
+      if (validationTimer) clearTimeout(validationTimer);
+      setStatus('pending', 'Validating...');
+      validationTimer = setTimeout(() => validateComposition(), 600);
+    }
+
+    function setStatus(state, text) {
+      const dot = document.getElementById('status-dot');
+      dot.className = 'status-dot ' + state;
+      document.getElementById('status-text').textContent = text;
+    }
+
+    async function validateComposition() {
+      const resultDiv = document.getElementById('validation-result');
+      if (!composition.root) {
+        lastValidation = null;
+        resultDiv.innerHTML = '<p style="font-size:12px;color:#666">Add primitives to validate</p>';
+        setStatus('pending', 'Ready');
         return;
       }
-      canvas.className = '';
-      let html = renderNode(composition.root, -1);
-      canvas.innerHTML = html;
-    }
-
-    function renderNode(node, index) {
-      const p = primitives.find(p => p.id === node.primitive);
-      const kind = p ? p.kind : 'unknown';
-      let childrenHTML = node.children.map((c, i) => renderNode(c, i)).join('');
-      return `
-        <div class="comp-node">
-          <div class="node-header">
-            <span class="node-title"><span class="kind kind-${kind}">${kind}</span> ${node.primitive}</span>
-            <button class="remove-btn" onclick="removeNode(${index})">✕</button>
-          </div>
-          <div class="children-zone" ondrop="handleChildDrop(event, ${index})" ondragover="handleDragOver(event)" ondragleave="handleDragLeave(event)">
-            ${childrenHTML || '<span style="color:#999;font-size:12px">Drop children here</span>'}
-          </div>
-        </div>
-      `;
-    }
-
-    function handleChildDrop(e, parentIndex) {
-      e.preventDefault();
-      e.stopPropagation();
-      e.currentTarget.classList.remove('active');
-      const id = e.dataTransfer.getData('text/plain');
-      if (parentIndex === -1) {
-        composition.root.children.push({ slot: 'default', primitive: id, config: {}, children: [] });
+      try {
+        const resp = await fetch(basePath + '/api/validate', {
+          method: 'POST', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ composition })
+        });
+        const data = await resp.json();
+        lastValidation = data;
+        if (data.valid) {
+          setStatus('valid', 'Valid ✓');
+          resultDiv.innerHTML = '<div class="v-item v-valid">✓ Composition is valid' + (data.composition_id ? ' — ID: <code>' + data.composition_id + '</code>' : '') + '</div>';
+        } else {
+          setStatus('invalid', data.errors.length + ' error(s)');
+          resultDiv.innerHTML = (data.errors || []).map(e =>
+            `<div class="v-item v-error"><strong>${e.code}</strong>: ${e.message}${e.path ? ' <code>' + e.path + '</code>' : ''}${e.suggestion ? '<div class="suggestion">💡 ' + e.suggestion + '</div>' : ''}</div>`
+          ).join('') + (data.warnings || []).map(w =>
+            `<div class="v-item v-warning">${w.message}</div>`
+          ).join('');
+        }
+        renderCanvas();
+      } catch (err) {
+        setStatus('invalid', 'Error');
+        resultDiv.innerHTML = `<div class="v-item v-error">Validation failed: ${err.message}</div>`;
       }
-      renderCanvas();
-      updateJSON();
     }
 
     function updateJSON() {
       document.getElementById('json-output').value = JSON.stringify(composition, null, 2);
     }
 
-    async function validateComposition() {
-      const resultDiv = document.getElementById('validation-result');
-      if (!composition.root) {
-        resultDiv.innerHTML = '<div class="errors"><div class="error-item">No composition to validate</div></div>';
-        return;
-      }
-      try {
-        const resp = await fetch(basePath + '/api/validate', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ composition })
-        });
-        const data = await resp.json();
-        if (data.valid) {
-          resultDiv.innerHTML = '<div class="valid">✓ Composition is valid</div>';
-        } else {
-          resultDiv.innerHTML = '<div class="errors">' +
-            (data.errors || []).map(e => `<div class="error-item"><strong>${e.code}</strong>: ${e.message}</div>`).join('') +
-            '</div>';
-        }
-      } catch (err) {
-        resultDiv.innerHTML = '<div class="errors"><div class="error-item">Validation failed: ' + err.message + '</div></div>';
-      }
-    }
-
     function exportComposition() {
       const blob = new Blob([JSON.stringify(composition, null, 2)], { type: 'application/json' });
       const a = document.createElement('a');
       a.href = URL.createObjectURL(blob);
-      a.download = 'composition.json';
+      a.download = (composition.metadata?.name || 'composition') + '.json';
       a.click();
     }
 
+    function shareComposition() {
+      const encoded = btoa(JSON.stringify(composition));
+      const url = window.location.origin + window.location.pathname + '?comp=' + encodeURIComponent(encoded);
+      document.getElementById('share-url').value = url;
+      navigator.clipboard?.writeText(url);
+      switchTab('json');
+      setStatus('valid', 'URL copied!');
+      setTimeout(() => setStatus(lastValidation?.valid ? 'valid' : 'pending', lastValidation?.valid ? 'Valid ✓' : 'Ready'), 2000);
+    }
+
+    function importComposition() {
+      const json = prompt('Paste composition JSON:');
+      if (!json) return;
+      try {
+        const data = JSON.parse(json);
+        if (data.composition) composition = data.composition;
+        else if (data.root) composition = data;
+        else throw new Error('Invalid format');
+        renderCanvas(); updateJSON(); scheduleValidation();
+        if (composition.metadata?.name) document.getElementById('comp-name').value = composition.metadata.name;
+      } catch (e) { alert('Invalid JSON: ' + e.message); }
+    }
+
     function clearCanvas() {
-      composition = { root: null, data_pipes: [], metadata: { name: "Untitled" } };
-      renderCanvas();
-      updateJSON();
-      document.getElementById('validation-result').innerHTML = '';
+      composition = { root: null, data_pipes: [], metadata: { name: "Untitled", description: "" } };
+      selectedPath = null; lastValidation = null;
+      document.getElementById('comp-name').value = 'Untitled';
+      document.getElementById('comp-desc').value = '';
+      renderCanvas(); updateJSON();
+      document.getElementById('validation-result').innerHTML = '<p style="font-size:12px;color:#666">Add primitives to validate</p>';
+      renderNodeProperties(null); renderConstraints(null);
+      setStatus('pending', 'Ready');
+    }
+
+    function switchTab(tab) {
+      document.querySelectorAll('.panel-tab').forEach(t => t.classList.remove('active'));
+      document.querySelectorAll('.panel-content').forEach(c => c.style.display = 'none');
+      document.querySelector(`.panel-tab[onclick*="${tab}"]`).classList.add('active');
+      document.getElementById('panel-' + tab).style.display = 'block';
+    }
+
+    // Load from URL if shared
+    function loadFromURL() {
+      const params = new URLSearchParams(window.location.search);
+      const comp = params.get('comp');
+      if (comp) {
+        try {
+          composition = JSON.parse(atob(decodeURIComponent(comp)));
+          if (composition.metadata?.name) document.getElementById('comp-name').value = composition.metadata.name;
+          renderCanvas(); updateJSON(); scheduleValidation();
+        } catch (e) { console.error('Failed to load shared composition:', e); }
+      }
     }
 
     renderCatalog(primitives);
     updateJSON();
+    loadFromURL();
   </script>
 </body>
 </html>
