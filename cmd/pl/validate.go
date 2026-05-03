@@ -16,6 +16,7 @@ func validateCmd() *cobra.Command {
 		composition string
 		strict      bool
 		jsonOutput  bool
+		dir         string
 	)
 
 	cmd := &cobra.Command{
@@ -25,26 +26,27 @@ func validateCmd() *cobra.Command {
 			if composition != "" {
 				return validateComposition(composition, strict, jsonOutput)
 			}
-			return validatePrimitives(strict, jsonOutput)
+			return validatePrimitives(dir, strict, jsonOutput)
 		},
 	}
 
 	cmd.Flags().StringVar(&composition, "composition", "", "Validate a specific composition file")
 	cmd.Flags().BoolVar(&strict, "strict", false, "Treat warnings as errors")
 	cmd.Flags().BoolVar(&jsonOutput, "json", false, "Output in JSON format")
+	cmd.Flags().StringVar(&dir, "dir", "src/primitives", "Directory containing primitive JSON files")
 
 	return cmd
 }
 
-func validatePrimitives(strict, jsonOutput bool) error {
+func validatePrimitives(dir string, strict, jsonOutput bool) error {
 	// Find primitive files
-	files, err := filepath.Glob("src/primitives/*.json")
+	files, err := filepath.Glob(filepath.Join(dir, "*.json"))
 	if err != nil {
 		return err
 	}
 
 	if verbose {
-		log.Printf("Searching for primitives in src/primitives/*.json: found %d files", len(files))
+		log.Printf("Searching for primitives in %s/*.json: found %d files", dir, len(files))
 	}
 
 	if len(files) == 0 {

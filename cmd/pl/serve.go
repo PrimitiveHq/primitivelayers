@@ -22,32 +22,34 @@ func serveCmd() *cobra.Command {
 	var (
 		port int
 		host string
+		dir  string
 	)
 
 	cmd := &cobra.Command{
 		Use:   "serve",
 		Short: "Start a local development server with discovery endpoints",
 		RunE: func(cmd *cobra.Command, args []string) error {
-			return runServe(host, port)
+			return runServe(host, port, dir)
 		},
 	}
 
 	cmd.Flags().IntVar(&port, "port", 4200, "Port number")
 	cmd.Flags().StringVar(&host, "host", "localhost", "Host")
+	cmd.Flags().StringVar(&dir, "dir", "src/primitives", "Directory containing primitive JSON files")
 
 	return cmd
 }
 
-func runServe(host string, port int) error {
+func runServe(host string, port int, dir string) error {
 	// Load primitives from project
 	reg := primitives.NewRegistry()
 
-	files, err := filepath.Glob("src/primitives/*.json")
+	files, err := filepath.Glob(filepath.Join(dir, "*.json"))
 	if err != nil {
-		log.Printf("Warning: glob pattern error for src/primitives/*.json: %s", err)
+		log.Printf("Warning: glob pattern error for %s/*.json: %s", dir, err)
 	}
 	if verbose {
-		log.Printf("Loading primitives from src/primitives/*.json: found %d files", len(files))
+		log.Printf("Loading primitives from %s/*.json: found %d files", dir, len(files))
 	}
 	if len(files) == 0 {
 		files, err = filepath.Glob("*.json")
