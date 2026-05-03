@@ -101,5 +101,6 @@ The composition engine validates data pipes during the `checkDataPipes` stage (e
 
 ## Related
 
+- [Sales Dashboard Example](../examples/dashboard/compositions/sales-dashboard.json) for a runnable composition with data pipes
 - [API Reference — Error Codes](api.md#error-code-reference) for pipe-related error codes
 - [API Reference — POST /compose/validate](api.md#post-composevalidate) for composition validation
