@@ -25,7 +25,9 @@ func Load() *Config {
 		LogLevel:    envStr("PL_LOG_LEVEL", "info"),
 		Environment: envStr("PL_ENV", "development"),
 	}
-	cfg.Validate()
+	if err := cfg.Validate(); err != nil {
+		log.Printf("config validation error: %v", err)
+	}
 	return cfg
 }
 
@@ -34,11 +36,11 @@ func (c *Config) Addr() string {
 	return fmt.Sprintf("%s:%d", c.Host, c.Port)
 }
 
-// Validate checks configuration values and logs warnings for invalid settings.
-func (c *Config) Validate() {
+// Validate checks configuration values and returns an error for invalid settings.
+func (c *Config) Validate() error {
 	if v := os.Getenv("PL_PORT"); v != "" {
 		if _, err := strconv.Atoi(v); err != nil {
-			log.Printf("Warning: PL_PORT=%q is not a valid integer, using default %d", v, c.Port)
+			return fmt.Errorf("PL_PORT=%q is not a valid integer", v)
 		}
 	}
 
@@ -58,6 +60,8 @@ func (c *Config) Validate() {
 		log.Printf("Warning: PL_ENV=%q is not valid (development, staging, production), using default \"development\"", c.Environment)
 		c.Environment = "development"
 	}
+
+	return nil
 }
 
 func envStr(key, fallback string) string {

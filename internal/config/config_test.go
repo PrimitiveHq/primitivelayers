@@ -44,34 +44,47 @@ func TestAddr(t *testing.T) {
 
 func TestValidate_InvalidPort(t *testing.T) {
 	cfg := &Config{Port: 0, LogLevel: "info", Environment: "development"}
-	cfg.Validate()
+	err := cfg.Validate()
+	assert.NoError(t, err)
 	assert.Equal(t, 8080, cfg.Port)
 }
 
 func TestValidate_PortTooHigh(t *testing.T) {
 	cfg := &Config{Port: 70000, LogLevel: "info", Environment: "development"}
-	cfg.Validate()
+	err := cfg.Validate()
+	assert.NoError(t, err)
 	assert.Equal(t, 8080, cfg.Port)
 }
 
 func TestValidate_InvalidLogLevel(t *testing.T) {
 	cfg := &Config{Port: 8080, LogLevel: "verbose", Environment: "development"}
-	cfg.Validate()
+	err := cfg.Validate()
+	assert.NoError(t, err)
 	assert.Equal(t, "info", cfg.LogLevel)
 }
 
 func TestValidate_InvalidEnvironment(t *testing.T) {
 	cfg := &Config{Port: 8080, LogLevel: "info", Environment: "test"}
-	cfg.Validate()
+	err := cfg.Validate()
+	assert.NoError(t, err)
 	assert.Equal(t, "development", cfg.Environment)
 }
 
 func TestValidate_ValidSettings(t *testing.T) {
 	cfg := &Config{Port: 3000, LogLevel: "warn", Environment: "staging"}
-	cfg.Validate()
+	err := cfg.Validate()
+	assert.NoError(t, err)
 	assert.Equal(t, 3000, cfg.Port)
 	assert.Equal(t, "warn", cfg.LogLevel)
 	assert.Equal(t, "staging", cfg.Environment)
+}
+
+func TestValidate_InvalidPortEnv(t *testing.T) {
+	t.Setenv("PL_PORT", "notanumber")
+	cfg := &Config{Port: 8080, LogLevel: "info", Environment: "development"}
+	err := cfg.Validate()
+	assert.Error(t, err)
+	assert.Contains(t, err.Error(), "not a valid integer")
 }
 
 func TestEnvInt_ValidValue(t *testing.T) {
