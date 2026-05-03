@@ -19,8 +19,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 - Discarded glob error in `cmd/pl/validate.go`
 - Discarded glob error in `cmd/server/main.go`
-- Discarded `json.Marshal` errors in `internal/store/postgres.go`
-
 ### Changed
 - CLI version is now injected via `-ldflags` instead of being hardcoded
 
