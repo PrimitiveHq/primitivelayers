@@ -200,8 +200,7 @@ func (s *Server) handleListPrimitives(w http.ResponseWriter, r *http.Request) {
 	// Filter by kind if specified
 	kindFilter := r.URL.Query().Get("kind")
 	if len(kindFilter) > 256 {
-		w.WriteHeader(http.StatusBadRequest)
-		respondJSON(w, map[string]string{"error": "kind parameter too long"})
+		respondJSONStatus(w, http.StatusBadRequest, map[string]string{"error": "kind parameter too long"})
 		return
 	}
 	if kindFilter != "" {
@@ -217,8 +216,7 @@ func (s *Server) handleListPrimitives(w http.ResponseWriter, r *http.Request) {
 	// Filter by intent if specified
 	intentFilter := r.URL.Query().Get("intent")
 	if len(intentFilter) > 256 {
-		w.WriteHeader(http.StatusBadRequest)
-		respondJSON(w, map[string]string{"error": "intent parameter too long"})
+		respondJSONStatus(w, http.StatusBadRequest, map[string]string{"error": "intent parameter too long"})
 		return
 	}
 	if intentFilter != "" {
@@ -242,8 +240,7 @@ func (s *Server) handleListPrimitives(w http.ResponseWriter, r *http.Request) {
 		var err error
 		page, err = strconv.Atoi(pageStr)
 		if err != nil {
-			w.WriteHeader(http.StatusBadRequest)
-			respondJSON(w, map[string]string{"error": "invalid 'page' parameter: must be a number"})
+			respondJSONStatus(w, http.StatusBadRequest, map[string]string{"error": "invalid 'page' parameter: must be a number"})
 			return
 		}
 	}
@@ -256,8 +253,7 @@ func (s *Server) handleListPrimitives(w http.ResponseWriter, r *http.Request) {
 		var err error
 		perPage, err = strconv.Atoi(perPageStr)
 		if err != nil {
-			w.WriteHeader(http.StatusBadRequest)
-			respondJSON(w, map[string]string{"error": "invalid 'per_page' parameter: must be a number"})
+			respondJSONStatus(w, http.StatusBadRequest, map[string]string{"error": "invalid 'per_page' parameter: must be a number"})
 			return
 		}
 	}
@@ -289,8 +285,7 @@ func (s *Server) handleGetPrimitive(w http.ResponseWriter, r *http.Request) {
 	id := chi.URLParam(r, "id")
 	p, ok := s.registry.Get(id)
 	if !ok {
-		w.WriteHeader(http.StatusNotFound)
-		respondJSON(w, map[string]string{"error": "primitive not found"})
+		respondJSONStatus(w, http.StatusNotFound, map[string]string{"error": "primitive not found"})
 		return
 	}
 
@@ -317,8 +312,7 @@ func (s *Server) handleGetPrimitiveSchema(w http.ResponseWriter, r *http.Request
 	id := chi.URLParam(r, "id")
 	p, ok := s.registry.Get(id)
 	if !ok {
-		w.WriteHeader(http.StatusNotFound)
-		respondJSON(w, map[string]string{"error": "primitive not found"})
+		respondJSONStatus(w, http.StatusNotFound, map[string]string{"error": "primitive not found"})
 		return
 	}
 
@@ -329,8 +323,7 @@ func (s *Server) handleGetPrimitiveVersions(w http.ResponseWriter, r *http.Reque
 	id := chi.URLParam(r, "id")
 	versions := s.registry.ListVersions(id)
 	if len(versions) == 0 {
-		w.WriteHeader(http.StatusNotFound)
-		respondJSON(w, map[string]string{"error": "primitive not found"})
+		respondJSONStatus(w, http.StatusNotFound, map[string]string{"error": "primitive not found"})
 		return
 	}
 
@@ -367,8 +360,7 @@ func (s *Server) handleGetPrimitiveConstraints(w http.ResponseWriter, r *http.Re
 	id := chi.URLParam(r, "id")
 	p, ok := s.registry.Get(id)
 	if !ok {
-		w.WriteHeader(http.StatusNotFound)
-		respondJSON(w, map[string]string{"error": "primitive not found"})
+		respondJSONStatus(w, http.StatusNotFound, map[string]string{"error": "primitive not found"})
 		return
 	}
 
@@ -391,8 +383,7 @@ func (s *Server) handleValidateComposition(w http.ResponseWriter, r *http.Reques
 	r.Body = http.MaxBytesReader(w, r.Body, 1<<20) // 1 MB limit
 	var req compose.ValidateRequest
 	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
-		w.WriteHeader(http.StatusBadRequest)
-		respondJSON(w, map[string]string{"error": "invalid request body"})
+		respondJSONStatus(w, http.StatusBadRequest, map[string]string{"error": "invalid request body"})
 		return
 	}
 
@@ -408,9 +399,13 @@ func (s *Server) handleHealth(w http.ResponseWriter, r *http.Request) {
 }
 
 func respondJSON(w http.ResponseWriter, v interface{}) {
+	respondJSONStatus(w, http.StatusOK, v)
+}
+
+func respondJSONStatus(w http.ResponseWriter, status int, v interface{}) {
 	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(status)
 	if err := json.NewEncoder(w).Encode(v); err != nil {
 		log.Printf("json encode error: %v", err)
-		http.Error(w, `{"error":"internal server error"}`, http.StatusInternalServerError)
 	}
 }
