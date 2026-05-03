@@ -24,6 +24,9 @@ RUN apk --no-cache add ca-certificates
 COPY --from=builder /bin/pl /usr/local/bin/pl
 COPY --from=builder /bin/dashboard /usr/local/bin/dashboard
 
+RUN adduser -D -u 1000 pl
+USER pl
+
 EXPOSE 8080
 
 CMD ["dashboard"]
