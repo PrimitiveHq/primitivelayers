@@ -35,6 +35,9 @@ func main() {
 	rootCmd.AddCommand(validateCmd())
 	rootCmd.AddCommand(serveCmd())
 	rootCmd.AddCommand(versionCmd())
+	rootCmd.AddCommand(mcpCommand())
+	rootCmd.AddCommand(snapshotCmd())
+	rootCmd.AddCommand(generateCmd())
 
 	if err := rootCmd.Execute(); err != nil {
 		fmt.Fprintln(os.Stderr, err)
