@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{.Title}}</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; background: #f5f5f5; color: #333; }
+    .header { background: #1a1a2e; color: white; padding: 12px 24px; display: flex; align-items: center; gap: 16px; }
+    .header h1 { font-size: 18px; font-weight: 600; }
+    .header .badge { background: #e94560; padding: 2px 8px; border-radius: 4px; font-size: 12px; }
+    .container { display: grid; grid-template-columns: 280px 1fr 320px; height: calc(100vh - 48px); }
+    .catalog { background: white; border-right: 1px solid #ddd; overflow-y: auto; padding: 16px; }
+    .catalog h2 { font-size: 14px; color: #666; margin-bottom: 12px; text-transform: uppercase; letter-spacing: 1px; }
+    .catalog-item { border: 1px solid #e0e0e0; border-radius: 6px; padding: 10px; margin-bottom: 8px; cursor: grab; transition: box-shadow 0.2s; }
+    .catalog-item:hover { box-shadow: 0 2px 8px rgba(0,0,0,0.1); }
+    .catalog-item:active { cursor: grabbing; }
+    .catalog-item .kind { font-size: 10px; text-transform: uppercase; padding: 2px 6px; border-radius: 3px; display: inline-block; margin-bottom: 4px; }
+    .kind-ui { background: #e3f2fd; color: #1565c0; }
+    .kind-layout { background: #f3e5f5; color: #7b1fa2; }
+    .kind-data_source { background: #e8f5e9; color: #2e7d32; }
+    .kind-logic { background: #fff3e0; color: #e65100; }
+    .kind-composite { background: #fce4ec; color: #c62828; }
+    .catalog-item .name { font-weight: 600; font-size: 14px; }
+    .catalog-item .desc { font-size: 12px; color: #666; margin-top: 4px; }
+    .canvas { background: #fafafa; padding: 24px; overflow: auto; position: relative; }
+    .canvas .drop-zone { border: 2px dashed #ccc; border-radius: 8px; min-height: 200px; padding: 16px; text-align: center; color: #999; transition: border-color 0.2s, background 0.2s; }
+    .canvas .drop-zone.active { border-color: #e94560; background: #fff0f3; }
+    .canvas .comp-node { border: 2px solid #1a1a2e; border-radius: 8px; padding: 12px; margin: 8px 0; background: white; }
+    .canvas .comp-node .node-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+    .canvas .comp-node .node-title { font-weight: 600; }
+    .canvas .comp-node .remove-btn { background: none; border: none; color: #e94560; cursor: pointer; font-size: 16px; }
+    .canvas .comp-node .children-zone { border: 1px dashed #ccc; border-radius: 4px; min-height: 60px; padding: 8px; margin-top: 8px; }
+    .panel { background: white; border-left: 1px solid #ddd; padding: 16px; overflow-y: auto; }
+    .panel h2 { font-size: 14px; color: #666; margin-bottom: 12px; text-transform: uppercase; letter-spacing: 1px; }
+    .panel .errors { color: #c62828; font-size: 13px; }
+    .panel .errors .error-item { background: #ffebee; padding: 8px; border-radius: 4px; margin-bottom: 6px; }
+    .panel .valid { color: #2e7d32; font-size: 13px; background: #e8f5e9; padding: 8px; border-radius: 4px; }
+    .btn { padding: 8px 16px; border: none; border-radius: 4px; cursor: pointer; font-size: 13px; font-weight: 600; }
+    .btn-primary { background: #1a1a2e; color: white; }
+    .btn-primary:hover { background: #16213e; }
+    .btn-export { background: #e94560; color: white; }
+    .btn-export:hover { background: #c81d45; }
+    .actions { display: flex; gap: 8px; margin-bottom: 16px; }
+    #json-output { width: 100%; height: 200px; font-family: monospace; font-size: 12px; border: 1px solid #ddd; border-radius: 4px; padding: 8px; resize: vertical; }
+    .search-box { width: 100%; padding: 8px; border: 1px solid #ddd; border-radius: 4px; margin-bottom: 12px; font-size: 13px; }
+  </style>
+</head>
+<body>
+  <div class="header">
+    <h1>PrimitiveLayers Playground</h1>
+    <span class="badge">Beta</span>
+  </div>
+  <div class="container">
+    <div class="catalog">
+      <h2>Primitives</h2>
+      <input type="text" class="search-box" id="search" placeholder="Search primitives..." oninput="filterCatalog()">
+      <div id="catalog-list"></div>
+    </div>
+    <div class="canvas">
+      <div class="actions">
+        <button class="btn btn-primary" onclick="validateComposition()">Validate</button>
+        <button class="btn btn-export" onclick="exportComposition()">Export JSON</button>
+        <button class="btn" onclick="clearCanvas()">Clear</button>
+      </div>
+      <div id="composition-canvas" class="drop-zone" ondrop="handleDrop(event)" ondragover="handleDragOver(event)" ondragleave="handleDragLeave(event)">
+        Drop primitives here to start composing
+      </div>
+    </div>
+    <div class="panel">
+      <h2>Validation</h2>
+      <div id="validation-result"></div>
+      <h2 style="margin-top:16px">Composition JSON</h2>
+      <textarea id="json-output" readonly></textarea>
+    </div>
+  </div>
+  <script>
+    const primitives = {{.Primitives}};
+    const basePath = "{{.BasePath}}";
+    let composition = { root: null, data_pipes: [], metadata: { name: "Untitled" } };
+
+    function renderCatalog(items) {
+      const list = document.getElementById('catalog-list');
+      list.innerHTML = items.map(p => `
+        <div class="catalog-item" draggable="true" ondragstart="handleDragStart(event, '${p.id}')" data-id="${p.id}">
+          <span class="kind kind-${p.kind}">${p.kind}</span>
+          <div class="name">${p.id}</div>
+          <div class="desc">${p.description || p.intent || ''}</div>
+        </div>
+      `).join('');
+    }
+
+    function filterCatalog() {
+      const q = document.getElementById('search').value.toLowerCase();
+      const filtered = primitives.filter(p => p.id.includes(q) || (p.description || '').toLowerCase().includes(q));
+      renderCatalog(filtered);
+    }
+
+    function handleDragStart(e, id) {
+      e.dataTransfer.setData('text/plain', id);
+    }
+
+    function handleDragOver(e) {
+      e.preventDefault();
+      e.currentTarget.classList.add('active');
+    }
+
+    function handleDragLeave(e) {
+      e.currentTarget.classList.remove('active');
+    }
+
+    function handleDrop(e) {
+      e.preventDefault();
+      e.currentTarget.classList.remove('active');
+      const id = e.dataTransfer.getData('text/plain');
+      addToComposition(id, e.currentTarget);
+    }
+
+    function addToComposition(id, target) {
+      if (!composition.root) {
+        composition.root = { primitive: id, config: {}, children: [] };
+      } else {
+        composition.root.children.push({ slot: 'default', primitive: id, config: {}, children: [] });
+      }
+      renderCanvas();
+      updateJSON();
+    }
+
+    function removeNode(index) {
+      if (index === -1) {
+        composition.root = null;
+      } else {
+        composition.root.children.splice(index, 1);
+      }
+      renderCanvas();
+      updateJSON();
+    }
+
+    function renderCanvas() {
+      const canvas = document.getElementById('composition-canvas');
+      if (!composition.root) {
+        canvas.innerHTML = 'Drop primitives here to start composing';
+        canvas.className = 'drop-zone';
+        return;
+      }
+      canvas.className = '';
+      let html = renderNode(composition.root, -1);
+      canvas.innerHTML = html;
+    }
+
+    function renderNode(node, index) {
+      const p = primitives.find(p => p.id === node.primitive);
+      const kind = p ? p.kind : 'unknown';
+      let childrenHTML = node.children.map((c, i) => renderNode(c, i)).join('');
+      return `
+        <div class="comp-node">
+          <div class="node-header">
+            <span class="node-title"><span class="kind kind-${kind}">${kind}</span> ${node.primitive}</span>
+            <button class="remove-btn" onclick="removeNode(${index})">✕</button>
+          </div>
+          <div class="children-zone" ondrop="handleChildDrop(event, ${index})" ondragover="handleDragOver(event)" ondragleave="handleDragLeave(event)">
+            ${childrenHTML || '<span style="color:#999;font-size:12px">Drop children here</span>'}
+          </div>
+        </div>
+      `;
+    }
+
+    function handleChildDrop(e, parentIndex) {
+      e.preventDefault();
+      e.stopPropagation();
+      e.currentTarget.classList.remove('active');
+      const id = e.dataTransfer.getData('text/plain');
+      if (parentIndex === -1) {
+        composition.root.children.push({ slot: 'default', primitive: id, config: {}, children: [] });
+      }
+      renderCanvas();
+      updateJSON();
+    }
+
+    function updateJSON() {
+      document.getElementById('json-output').value = JSON.stringify(composition, null, 2);
+    }
+
+    async function validateComposition() {
+      const resultDiv = document.getElementById('validation-result');
+      if (!composition.root) {
+        resultDiv.innerHTML = '<div class="errors"><div class="error-item">No composition to validate</div></div>';
+        return;
+      }
+      try {
+        const resp = await fetch(basePath + '/api/validate', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ composition })
+        });
+        const data = await resp.json();
+        if (data.valid) {
+          resultDiv.innerHTML = '<div class="valid">✓ Composition is valid</div>';
+        } else {
+          resultDiv.innerHTML = '<div class="errors">' +
+            (data.errors || []).map(e => `<div class="error-item"><strong>${e.code}</strong>: ${e.message}</div>`).join('') +
+            '</div>';
+        }
+      } catch (err) {
+        resultDiv.innerHTML = '<div class="errors"><div class="error-item">Validation failed: ' + err.message + '</div></div>';
+      }
+    }
+
+    function exportComposition() {
+      const blob = new Blob([JSON.stringify(composition, null, 2)], { type: 'application/json' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = 'composition.json';
+      a.click();
+    }
+
+    function clearCanvas() {
+      composition = { root: null, data_pipes: [], metadata: { name: "Untitled" } };
+      renderCanvas();
+      updateJSON();
+      document.getElementById('validation-result').innerHTML = '';
+    }
+
+    renderCatalog(primitives);
+    updateJSON();
+  </script>
+</body>
+</html>
