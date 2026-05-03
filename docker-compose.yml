@@ -1,13 +1,16 @@
+# Compose format version
 version: '3.8'
 
 services:
+  # Dashboard example application — serves the PrimitiveLayers discovery protocol
   dashboard:
-    build: .
+    build: .  # Uses multi-stage Dockerfile at repository root
     ports:
-      - "8080:8080"
+      - "8080:8080"  # Maps container port 8080 to host port 8080
     environment:
-      - PL_PORT=8080
+      - PL_PORT=8080  # Port the Go server listens on inside the container
     healthcheck:
+      # Verifies the discovery protocol health endpoint is responding
       test: ["CMD", "wget", "-q", "--spider", "http://localhost:8080/.well-known/primitivelayers/health"]
       interval: 10s
       timeout: 5s
