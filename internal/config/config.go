@@ -11,21 +11,23 @@ import (
 
 // Config holds all application configuration.
 type Config struct {
-	Port        int    `json:"port"`
-	Host        string `json:"host"`
-	DatabaseURL string `json:"database_url"`
-	LogLevel    string `json:"log_level"`
-	Environment string `json:"environment"`
+	Port         int    `json:"port"`
+	Host         string `json:"host"`
+	DatabaseURL  string `json:"database_url"`
+	LogLevel     string `json:"log_level"`
+	Environment  string `json:"environment"`
+	OTelEndpoint string `json:"otel_endpoint,omitempty"`
 }
 
 // Load reads configuration from environment variables with sensible defaults.
 func Load() *Config {
 	cfg := &Config{
-		Port:        envInt("PL_PORT", 8080),
-		Host:        envStr("PL_HOST", "0.0.0.0"),
-		DatabaseURL: envStr("PL_DATABASE_URL", ""),
-		LogLevel:    envStr("PL_LOG_LEVEL", "info"),
-		Environment: envStr("PL_ENV", "development"),
+		Port:         envInt("PL_PORT", 8080),
+		Host:         envStr("PL_HOST", "0.0.0.0"),
+		DatabaseURL:  envStr("PL_DATABASE_URL", ""),
+		LogLevel:     envStr("PL_LOG_LEVEL", "info"),
+		Environment:  envStr("PL_ENV", "development"),
+		OTelEndpoint: envStr("PL_OTEL_ENDPOINT", ""),
 	}
 	if err := cfg.Validate(); err != nil {
 		log.Printf("config validation error: %v", err)
