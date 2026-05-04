@@ -86,11 +86,18 @@ type ValidateOptions struct {
 
 // ValidateResponse is the API response for validation
 type ValidateResponse struct {
-	Valid            bool              `json:"valid"`
+	Valid            bool                `json:"valid"`
 	Errors           []ValidationError   `json:"errors"`
 	Warnings         []ValidationWarning `json:"warnings"`
 	ResolvedVersions map[string]string   `json:"resolved_versions,omitempty"`
 	CompositionID    string              `json:"composition_id,omitempty"`
+	Score            *ScoreInfo          `json:"score,omitempty"`
+}
+
+// ScoreInfo holds composition complexity score when included in validation.
+type ScoreInfo struct {
+	Overall float64 `json:"overall"`
+	Rating  string  `json:"rating"`
 }
 
 // ValidationError describes a blocking validation failure.
