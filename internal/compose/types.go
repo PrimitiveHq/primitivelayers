@@ -14,6 +14,8 @@ const (
 	ErrInvalidTransformType  = "INVALID_TRANSFORM_TYPE"
 	ErrExpressionTooLong     = "EXPRESSION_TOO_LONG"
 	ErrCancelled             = "CANCELLED"
+	ErrDeprecatedPrimitive   = "DEPRECATED_PRIMITIVE"
+	ErrSunsetPrimitive       = "SUNSET_PRIMITIVE"
 )
 
 // CompositionTree represents a full composition
