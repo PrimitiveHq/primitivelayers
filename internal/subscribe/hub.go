@@ -17,6 +17,13 @@ const (
 	EventPrimitiveUpdated EventType = "primitive.updated"
 	EventPrimitiveRemoved EventType = "primitive.removed"
 	EventCompositionValid EventType = "composition.validated"
+
+	// V2 lifecycle events
+	EventCompositionPromoted   EventType = "composition.promoted"
+	EventCompositionFailed     EventType = "composition.failed"
+	EventPrimitiveRegistered   EventType = "primitive.registered"
+	EventPrimitiveDeprecated   EventType = "primitive.deprecated"
+	EventConstraintViolated    EventType = "constraint.violated"
 )
 
 // Event represents a change event in the composition system.
