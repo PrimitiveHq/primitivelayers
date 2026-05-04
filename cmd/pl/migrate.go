@@ -22,6 +22,7 @@ func migrateCmd() *cobra.Command {
 	cmd.AddCommand(migrateDBCmd())
 	cmd.AddCommand(migrateCompositionsCmd())
 	cmd.AddCommand(migratePlanCmd())
+	cmd.AddCommand(migrateDeprecatedCmd())
 
 	return cmd
 }
