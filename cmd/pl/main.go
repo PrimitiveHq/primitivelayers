@@ -53,6 +53,18 @@ func main() {
 	rootCmd.AddCommand(pluginCmd())
 	rootCmd.AddCommand(lintCmd())
 	rootCmd.AddCommand(promoteCmd())
+	rootCmd.AddCommand(deprecationsCmd())
+	rootCmd.AddCommand(diffCmd())
+	rootCmd.AddCommand(scoreCmd())
+	rootCmd.AddCommand(inferConstraintsCmd())
+	rootCmd.AddCommand(pullCmd())
+	rootCmd.AddCommand(pushCmd())
+	rootCmd.AddCommand(statusCmd())
+	rootCmd.AddCommand(lockCmd())
+	rootCmd.AddCommand(shareCmd())
+	rootCmd.AddCommand(createCmd())
+	rootCmd.AddCommand(templateCmd())
+	rootCmd.AddCommand(webhookCmd())
 
 	if err := rootCmd.Execute(); err != nil {
 		fmt.Fprintln(os.Stderr, err)
