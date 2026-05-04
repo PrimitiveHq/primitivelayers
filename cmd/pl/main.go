@@ -45,6 +45,14 @@ func main() {
 	rootCmd.AddCommand(testCmd())
 	rootCmd.AddCommand(copilotCmd())
 	rootCmd.AddCommand(impactCmd())
+	rootCmd.AddCommand(registryCmd())
+	rootCmd.AddCommand(tokensCmd())
+	rootCmd.AddCommand(previewCmd())
+	rootCmd.AddCommand(policyCmd())
+	rootCmd.AddCommand(lineageCmd())
+	rootCmd.AddCommand(pluginCmd())
+	rootCmd.AddCommand(lintCmd())
+	rootCmd.AddCommand(promoteCmd())
 
 	if err := rootCmd.Execute(); err != nil {
 		fmt.Fprintln(os.Stderr, err)
