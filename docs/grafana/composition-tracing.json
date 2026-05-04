@@ -1,0 +1,76 @@
+{
+  "annotations": {
+    "list": []
+  },
+  "description": "PrimitiveLayers Composition Validation Tracing",
+  "editable": true,
+  "panels": [
+    {
+      "title": "Validation Duration (p95)",
+      "type": "timeseries",
+      "targets": [
+        {
+          "expr": "histogram_quantile(0.95, sum(rate(pl_validate_duration_seconds_bucket[5m])) by (le))",
+          "legendFormat": "p95"
+        }
+      ],
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 0 }
+    },
+    {
+      "title": "Validation Results",
+      "type": "stat",
+      "targets": [
+        {
+          "expr": "sum(rate(pl_validate_total{result=\"valid\"}[5m]))",
+          "legendFormat": "Valid"
+        },
+        {
+          "expr": "sum(rate(pl_validate_total{result=\"invalid\"}[5m]))",
+          "legendFormat": "Invalid"
+        }
+      ],
+      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 0 }
+    },
+    {
+      "title": "Stage Duration Breakdown",
+      "type": "timeseries",
+      "targets": [
+        {
+          "expr": "histogram_quantile(0.95, sum(rate(pl_stage_duration_seconds_bucket[5m])) by (le, stage))",
+          "legendFormat": "{{stage}}"
+        }
+      ],
+      "gridPos": { "h": 8, "w": 24, "x": 0, "y": 8 }
+    },
+    {
+      "title": "Constraint Violations by Type",
+      "type": "piechart",
+      "targets": [
+        {
+          "expr": "sum by (constraint) (pl_constraint_violations_total)",
+          "legendFormat": "{{constraint}}"
+        }
+      ],
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 16 }
+    },
+    {
+      "title": "Deprecated Primitive Usage",
+      "type": "table",
+      "targets": [
+        {
+          "expr": "pl_deprecated_usage_total",
+          "legendFormat": "{{primitive}}"
+        }
+      ],
+      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 16 }
+    }
+  ],
+  "schemaVersion": 39,
+  "tags": ["primitivelayers", "composition", "tracing"],
+  "templating": {
+    "list": []
+  },
+  "time": { "from": "now-1h", "to": "now" },
+  "title": "PrimitiveLayers Composition Tracing",
+  "uid": "pl-composition-tracing"
+}
