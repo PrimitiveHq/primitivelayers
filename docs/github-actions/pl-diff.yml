@@ -1,0 +1,43 @@
+# PrimitiveLayers Composition Diff PR Review
+# Add this workflow to .github/workflows/pl-diff.yml
+name: PL Composition Diff
+
+on:
+  pull_request:
+    paths:
+      - '**/*.composition.json'
+      - '**/compositions/**'
+
+permissions:
+  pull-requests: write
+  contents: read
+
+jobs:
+  composition-diff:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Install PrimitiveLayers CLI
+        run: |
+          go install github.com/primitivelayers/primitivelayers/cmd/pl@latest
+
+      - name: Find changed compositions
+        id: changes
+        run: |
+          CHANGED=$(git diff --name-only ${{ github.event.pull_request.base.sha }} ${{ github.sha }} -- '*.composition.json' 'compositions/')
+          echo "files=$CHANGED" >> $GITHUB_OUTPUT
+
+      - name: Generate diff comments
+        if: steps.changes.outputs.files != ''
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          for file in ${{ steps.changes.outputs.files }}; do
+            if git show ${{ github.event.pull_request.base.sha }}:$file > /tmp/old.json 2>/dev/null; then
+              COMMENT=$(pl diff --pr --name "$file" /tmp/old.json "$file")
+              gh pr comment ${{ github.event.pull_request.number }} --body "$COMMENT"
+            fi
+          done
