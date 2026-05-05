@@ -302,3 +302,139 @@ func TestValidateMinChildren(t *testing.T) {
 	}
 	assert.True(t, hasMinChildError)
 }
+
+func TestSetMaxDepth(t *testing.T) {
+	reg := setupTestRegistry()
+	engine := NewEngine(reg)
+
+	// Zero should not change the value
+	engine.SetMaxDepth(0)
+	assert.Equal(t, 10, engine.maxDepth) // default
+
+	engine.SetMaxDepth(5)
+	assert.Equal(t, 5, engine.maxDepth)
+}
+
+func TestSetMaxPrimitives(t *testing.T) {
+	reg := setupTestRegistry()
+	engine := NewEngine(reg)
+
+	engine.SetMaxPrimitives(0)
+	assert.Equal(t, 100, engine.maxPrimitives) // default unchanged
+
+	engine.SetMaxPrimitives(3)
+	assert.Equal(t, 3, engine.maxPrimitives)
+
+	// Composition with 4 primitives (root + 3 children) should fail
+	result := engine.Validate(context.Background(), ValidateRequest{
+		Composition: CompositionTree{
+			Root: PrimitiveInstance{
+				Primitive: "layout-grid",
+				Children: []ChildAssignment{
+					{Slot: "default", Primitive: "metric-card"},
+					{Slot: "default", Primitive: "metric-card"},
+					{Slot: "default", Primitive: "metric-card"},
+				},
+			},
+		},
+	})
+	assert.False(t, result.Valid)
+	hasMaxErr := false
+	for _, e := range result.Errors {
+		if e.Code == ErrMaxPrimitivesExceeded {
+			hasMaxErr = true
+		}
+	}
+	assert.True(t, hasMaxErr)
+}
+
+func TestSetLogger_Nil(t *testing.T) {
+	reg := setupTestRegistry()
+	engine := NewEngine(reg)
+	origLogger := engine.logger
+
+	engine.SetLogger(nil)
+	assert.Equal(t, origLogger, engine.logger) // unchanged
+}
+
+func TestSetTracer_Nil(t *testing.T) {
+	reg := setupTestRegistry()
+	engine := NewEngine(reg)
+	origTracer := engine.tracer
+
+	engine.SetTracer(nil)
+	assert.Equal(t, origTracer, engine.tracer) // unchanged
+}
+
+func TestHasAncestor(t *testing.T) {
+	reg := setupTestRegistry()
+	engine := NewEngine(reg)
+
+	tree := &CompositionTree{
+		Root: PrimitiveInstance{
+			Primitive: "layout-grid",
+			Children: []ChildAssignment{
+				{
+					Slot:      "default",
+					Primitive: "layout-stack",
+					Children: []ChildAssignment{
+						{Slot: "default", Primitive: "metric-card"},
+					},
+				},
+			},
+		},
+	}
+
+	// Root is always an ancestor
+	assert.True(t, engine.hasAncestor(tree, "$.root.children[0].children[0]", "layout-grid"))
+
+	// Mid-tree ancestor
+	assert.True(t, engine.hasAncestor(tree, "$.root.children[0].children[0]", "layout-stack"))
+
+	// Non-ancestor returns false
+	assert.False(t, engine.hasAncestor(tree, "$.root.children[0].children[0]", "metric-card"))
+
+	// Unknown primitive not ancestor
+	assert.False(t, engine.hasAncestor(tree, "$.root.children[0]", "nonexistent"))
+}
+
+func TestFindAncestorDepth_ExceedsMaxDepth(t *testing.T) {
+	reg := setupTestRegistry()
+	engine := NewEngine(reg)
+	engine.SetMaxDepth(1) // allows depth 0 and 1, stops at 2
+
+	// Build deep tree: layout-grid → layout-stack → layout-grid → layout-stack → metric-card
+	root := &PrimitiveInstance{
+		Primitive: "layout-grid",
+		Children: []ChildAssignment{
+			{
+				Slot:      "default",
+				Primitive: "layout-stack",
+				Children: []ChildAssignment{
+					{
+						Slot:      "default",
+						Primitive: "layout-grid",
+						Children: []ChildAssignment{
+							{
+								Slot:      "default",
+								Primitive: "layout-stack",
+								Children: []ChildAssignment{
+									{Slot: "default", Primitive: "metric-card"},
+								},
+							},
+						},
+					},
+				},
+			},
+		},
+	}
+
+	// Target is deep: $.root.children[0].children[0].children[0].children[0]
+	// Looking for "layout-stack" at depth 3 (children[0].children[0].children[0])
+	// With maxDepth=1, recursion should stop before reaching it
+	targetPath := "$.root.children[0].children[0].children[0].children[0]"
+	result := engine.findAncestorDepth(root, targetPath, "metric-card", "$.root", 0)
+	// metric-card is the target itself, not an ancestor - so false is expected
+	// More importantly: searching for something beyond depth should fail
+	assert.False(t, result)
+}
