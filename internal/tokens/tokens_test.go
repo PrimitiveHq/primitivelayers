@@ -200,3 +200,137 @@ func TestSerialization(t *testing.T) {
 	require.NoError(t, err)
 	assert.Equal(t, token.Name, loaded.Name)
 }
+
+// --- Additional tests for mapW3CType ---
+
+func TestMapW3CType_AllKnownTypes(t *testing.T) {
+	tests := []struct {
+		input    string
+		expected TokenType
+	}{
+		{"color", TokenColor},
+		{"Color", TokenColor},
+		{"COLOR", TokenColor},
+		{"dimension", TokenSpacing},
+		{"spacing", TokenSpacing},
+		{"fontFamily", TokenTypography},
+		{"fontWeight", TokenTypography},
+		{"fontSize", TokenTypography},
+		{"typography", TokenTypography},
+		{"sizing", TokenSizing},
+		{"size", TokenSizing},
+		{"border", TokenBorder},
+		{"borderWidth", TokenBorder},
+		{"borderRadius", TokenBorder},
+		{"shadow", TokenShadow},
+		{"boxShadow", TokenShadow},
+		{"opacity", TokenOpacity},
+		{"duration", TokenDuration},
+		{"transition", TokenDuration},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.input, func(t *testing.T) {
+			assert.Equal(t, tt.expected, mapW3CType(tt.input))
+		})
+	}
+}
+
+func TestMapW3CType_Unknown(t *testing.T) {
+	assert.Equal(t, TokenOther, mapW3CType("cubicBezier"))
+	assert.Equal(t, TokenOther, mapW3CType("number"))
+	assert.Equal(t, TokenOther, mapW3CType("strokeStyle"))
+	assert.Equal(t, TokenOther, mapW3CType("gradient"))
+	assert.Equal(t, TokenOther, mapW3CType("unknown-type"))
+}
+
+func TestMapW3CType_EmptyString(t *testing.T) {
+	assert.Equal(t, TokenOther, mapW3CType(""))
+}
+
+func TestMapW3CType_CaseInsensitive(t *testing.T) {
+	assert.Equal(t, TokenColor, mapW3CType("COLOR"))
+	assert.Equal(t, TokenColor, mapW3CType("cOlOr"))
+	assert.Equal(t, TokenSpacing, mapW3CType("DIMENSION"))
+	assert.Equal(t, TokenDuration, mapW3CType("DURATION"))
+}
+
+// --- Additional tests for mapSDCategory ---
+
+func TestMapSDCategory_AllKnownCategories(t *testing.T) {
+	tests := []struct {
+		input    string
+		expected TokenType
+	}{
+		{"color", TokenColor},
+		{"background-color", TokenColor},
+		{"text-color", TokenColor},
+		{"size", TokenSpacing},
+		{"spacing", TokenSpacing},
+		{"font", TokenTypography},
+		{"font-size", TokenTypography},
+		{"font-weight", TokenTypography},
+		{"font-family", TokenTypography},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.input, func(t *testing.T) {
+			assert.Equal(t, tt.expected, mapSDCategory(tt.input))
+		})
+	}
+}
+
+func TestMapSDCategory_Unknown(t *testing.T) {
+	assert.Equal(t, TokenOther, mapSDCategory("border"))
+	assert.Equal(t, TokenOther, mapSDCategory("unknown"))
+	assert.Equal(t, TokenOther, mapSDCategory(""))
+}
+
+// --- Additional tests for mapFigmaType ---
+
+func TestMapFigmaType_AllKnownTypes(t *testing.T) {
+	tests := []struct {
+		input    string
+		expected TokenType
+	}{
+		{"COLOR", TokenColor},
+		{"color", TokenColor},
+		{"FLOAT", TokenSpacing},
+		{"float", TokenSpacing},
+		{"NUMBER", TokenSpacing},
+		{"number", TokenSpacing},
+		{"STRING", TokenOther},
+		{"string", TokenOther},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.input, func(t *testing.T) {
+			assert.Equal(t, tt.expected, mapFigmaType(tt.input))
+		})
+	}
+}
+
+func TestMapFigmaType_Boolean(t *testing.T) {
+	assert.Equal(t, TokenOther, mapFigmaType("BOOLEAN"))
+	assert.Equal(t, TokenOther, mapFigmaType("boolean"))
+}
+
+func TestMapFigmaType_EmptyString(t *testing.T) {
+	assert.Equal(t, TokenOther, mapFigmaType(""))
+}
+
+func TestImportW3C_EmptyObject(t *testing.T) {
+	result, err := ImportW3C([]byte(`{}`))
+	require.NoError(t, err)
+	assert.Equal(t, 0, result.Imported)
+}
+
+func TestImportStyleDictionary_Invalid(t *testing.T) {
+	_, err := ImportStyleDictionary([]byte(`not json`))
+	assert.Error(t, err)
+}
+
+func TestImportFigma_Invalid(t *testing.T) {
+	_, err := ImportFigma([]byte(`not json at all!!!`))
+	assert.Error(t, err)
+}
