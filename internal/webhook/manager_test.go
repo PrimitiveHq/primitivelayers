@@ -142,3 +142,64 @@ func TestManager_EventFiltering(t *testing.T) {
 	time.Sleep(200 * time.Millisecond)
 	assert.Equal(t, int32(1), atomic.LoadInt32(&received))
 }
+
+func TestManager_ConnectToHub(t *testing.T) {
+	var received int32
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		atomic.AddInt32(&received, 1)
+		w.WriteHeader(http.StatusOK)
+	}))
+	defer server.Close()
+
+	mgr := NewManager("test-source")
+	mgr.RegisterTarget(&WebhookTarget{
+		URL:     server.URL,
+		Enabled: true,
+	})
+
+	hub := subscribe.NewHub()
+	mgr.ConnectToHub(hub)
+
+	hub.Publish(subscribe.Event{
+		Type:      subscribe.EventPrimitiveAdded,
+		Timestamp: time.Now().UTC(),
+		Data:      map[string]string{"id": "btn"},
+	})
+
+	time.Sleep(500 * time.Millisecond)
+	assert.GreaterOrEqual(t, atomic.LoadInt32(&received), int32(1))
+
+	mgr.Stop()
+}
+
+func TestManager_Stop(t *testing.T) {
+	mgr := NewManager("test-source")
+	hub := subscribe.NewHub()
+	mgr.ConnectToHub(hub)
+
+	assert.Equal(t, 1, hub.Count())
+
+	mgr.Stop()
+	time.Sleep(100 * time.Millisecond)
+
+	assert.Equal(t, 0, hub.Count())
+}
+
+func TestComputeBackoffDelay(t *testing.T) {
+	tests := []struct {
+		attempt  int
+		expected time.Duration
+	}{
+		{0, 1 * time.Second},
+		{1, 2 * time.Second},
+		{2, 4 * time.Second},
+		{3, 8 * time.Second},
+		{6, 60 * time.Second}, // 2^6=64s capped to 60s
+		{10, 60 * time.Second},
+	}
+
+	for _, tc := range tests {
+		delay := computeBackoffDelay(tc.attempt)
+		assert.Equal(t, tc.expected, delay, "attempt %d", tc.attempt)
+	}
+}
