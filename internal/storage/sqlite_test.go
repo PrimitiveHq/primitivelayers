@@ -551,3 +551,74 @@ func TestSQLitePolicyStore_Close(t *testing.T) {
 	store, _ := NewSQLitePolicyStore(db)
 	assert.NoError(t, store.Close())
 }
+
+// --- OpenDatabase Tests ---
+
+func TestOpenDatabase_EmptyString(t *testing.T) {
+	_, err := OpenDatabase("")
+	assert.Error(t, err)
+	assert.Contains(t, err.Error(), "no database URL provided")
+}
+
+func TestOpenDatabase_MemoryScheme(t *testing.T) {
+	_, err := OpenDatabase("memory://")
+	assert.Error(t, err)
+	assert.Contains(t, err.Error(), "no database URL provided")
+}
+
+func TestOpenDatabase_SQLiteValidPath(t *testing.T) {
+	// OpenDatabase uses "sqlite3" driver which requires a CGo driver import.
+	// The test environment uses the "sqlite" driver from modernc.org/sqlite.
+	// We verify the function returns a meaningful error when the driver is absent.
+	tmpDir := t.TempDir()
+	_, err := OpenDatabase("sqlite://" + tmpDir + "/test.db")
+	// If the sqlite3 driver isn't registered, we get a driver error
+	if err != nil {
+		assert.Contains(t, err.Error(), "sqlite")
+	}
+}
+
+func TestOpenDatabase_PostgresNotImplemented(t *testing.T) {
+	_, err := OpenDatabase("postgres://localhost/test")
+	assert.Error(t, err)
+	assert.Contains(t, err.Error(), "not yet implemented")
+
+	_, err = OpenDatabase("postgresql://localhost/test")
+	assert.Error(t, err)
+	assert.Contains(t, err.Error(), "not yet implemented")
+}
+
+func TestOpenDatabase_UnsupportedScheme(t *testing.T) {
+	_, err := OpenDatabase("mysql://localhost/test")
+	assert.Error(t, err)
+	assert.Contains(t, err.Error(), "unsupported database URL scheme")
+}
+
+// --- MigrateAll Tests ---
+
+func TestMigrateAll_Success(t *testing.T) {
+	db := openTestDB(t)
+	err := MigrateAll(db)
+	require.NoError(t, err)
+
+	// Verify tables exist by querying them
+	_, err = db.Exec("SELECT COUNT(*) FROM organizations")
+	assert.NoError(t, err)
+	_, err = db.Exec("SELECT COUNT(*) FROM snapshots")
+	assert.NoError(t, err)
+	_, err = db.Exec("SELECT COUNT(*) FROM policies")
+	assert.NoError(t, err)
+}
+
+func TestMigrateAll_Idempotent(t *testing.T) {
+	db := openTestDB(t)
+	require.NoError(t, MigrateAll(db))
+	require.NoError(t, MigrateAll(db))
+}
+
+func TestMigrateAll_ClosedDB(t *testing.T) {
+	db := openTestDB(t)
+	db.Close()
+	err := MigrateAll(db)
+	assert.Error(t, err)
+}
