@@ -210,3 +210,133 @@ func TestHealthEndpoint(t *testing.T) {
 	require.NoError(t, err)
 	assert.Equal(t, "ok", resp["status"])
 }
+
+func TestListPrimitivesFilterByIntent(t *testing.T) {
+	srv, _ := setupTestServer()
+	handler := srv.Handler()
+
+	req := httptest.NewRequest("GET", "/primitives?intent=display-single-metric", nil)
+	w := httptest.NewRecorder()
+	handler.ServeHTTP(w, req)
+
+	assert.Equal(t, http.StatusOK, w.Code)
+
+	var resp map[string]interface{}
+	err := json.Unmarshal(w.Body.Bytes(), &resp)
+	require.NoError(t, err)
+
+	prims := resp["primitives"].([]interface{})
+	assert.Len(t, prims, 1)
+}
+
+func TestListPrimitivesPage0DefaultsTo1(t *testing.T) {
+	srv, _ := setupTestServer()
+	handler := srv.Handler()
+
+	req := httptest.NewRequest("GET", "/primitives?page=0", nil)
+	w := httptest.NewRecorder()
+	handler.ServeHTTP(w, req)
+
+	assert.Equal(t, http.StatusOK, w.Code)
+
+	var resp map[string]interface{}
+	json.Unmarshal(w.Body.Bytes(), &resp)
+	assert.Equal(t, float64(1), resp["page"])
+}
+
+func TestListPrimitivesPerPage0DefaultsTo20(t *testing.T) {
+	srv, _ := setupTestServer()
+	handler := srv.Handler()
+
+	req := httptest.NewRequest("GET", "/primitives?per_page=0", nil)
+	w := httptest.NewRecorder()
+	handler.ServeHTTP(w, req)
+
+	assert.Equal(t, http.StatusOK, w.Code)
+
+	var resp map[string]interface{}
+	json.Unmarshal(w.Body.Bytes(), &resp)
+	assert.Equal(t, float64(20), resp["per_page"])
+}
+
+func TestListPrimitivesHighPageReturnsCorrectTotal(t *testing.T) {
+	srv, _ := setupTestServer()
+	handler := srv.Handler()
+
+	req := httptest.NewRequest("GET", "/primitives?page=999", nil)
+	w := httptest.NewRecorder()
+	handler.ServeHTTP(w, req)
+
+	assert.Equal(t, http.StatusOK, w.Code)
+
+	var resp map[string]interface{}
+	json.Unmarshal(w.Body.Bytes(), &resp)
+	// Page is clamped to totalPages, total is still 2
+	assert.Equal(t, float64(2), resp["total"])
+}
+
+func TestListPrimitivesPerPageABC(t *testing.T) {
+	srv, _ := setupTestServer()
+	handler := srv.Handler()
+
+	req := httptest.NewRequest("GET", "/primitives?per_page=abc", nil)
+	w := httptest.NewRecorder()
+	handler.ServeHTTP(w, req)
+
+	assert.Equal(t, http.StatusBadRequest, w.Code)
+
+	var resp map[string]string
+	json.Unmarshal(w.Body.Bytes(), &resp)
+	assert.Contains(t, resp["error"], "per_page")
+}
+
+func TestListPrimitivesPageABC(t *testing.T) {
+	srv, _ := setupTestServer()
+	handler := srv.Handler()
+
+	req := httptest.NewRequest("GET", "/primitives?page=abc", nil)
+	w := httptest.NewRecorder()
+	handler.ServeHTTP(w, req)
+
+	assert.Equal(t, http.StatusBadRequest, w.Code)
+}
+
+func TestListPrimitivesNoPrimitives(t *testing.T) {
+	reg := primitives.NewRegistry()
+	config := Config{AppName: "Empty", AppVersion: "1.0.0"}
+	srv := New(config, reg)
+	handler := srv.Handler()
+
+	req := httptest.NewRequest("GET", "/primitives", nil)
+	w := httptest.NewRecorder()
+	handler.ServeHTTP(w, req)
+
+	assert.Equal(t, http.StatusOK, w.Code)
+
+	var resp map[string]interface{}
+	json.Unmarshal(w.Body.Bytes(), &resp)
+	assert.Equal(t, float64(0), resp["total"])
+	// Primitives should be nil/null or empty
+	assert.NotNil(t, resp)
+}
+
+func TestListPrimitivesPaginationMetadata(t *testing.T) {
+	srv, _ := setupTestServer()
+	handler := srv.Handler()
+
+	req := httptest.NewRequest("GET", "/primitives?page=1&per_page=1", nil)
+	w := httptest.NewRecorder()
+	handler.ServeHTTP(w, req)
+
+	assert.Equal(t, http.StatusOK, w.Code)
+
+	var resp map[string]interface{}
+	json.Unmarshal(w.Body.Bytes(), &resp)
+
+	assert.Equal(t, float64(1), resp["page"])
+	assert.Equal(t, float64(1), resp["per_page"])
+	assert.Equal(t, float64(2), resp["total"])
+
+	prims := resp["primitives"].([]interface{})
+	assert.Len(t, prims, 1)
+}
