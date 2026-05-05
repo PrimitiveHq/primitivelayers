@@ -194,3 +194,107 @@ func TestHandleUsePrimitive(t *testing.T) {
 	assert.False(t, result.IsError)
 	assert.Contains(t, result.Content[0].Text, "metric-card")
 }
+
+// --- Additional tests for callValidateComposition ---
+
+func TestCallValidateComposition_MissingParam(t *testing.T) {
+	bridge := setupTestBridge()
+	raw := `{"jsonrpc":"2.0","id":10,"method":"tools/call","params":{"name":"pl_validate_composition","arguments":{}}}`
+	resp := bridge.HandleMessage(context.Background(), json.RawMessage(raw))
+
+	require.NotNil(t, resp)
+	result, ok := resp.Result.(ToolCallResult)
+	require.True(t, ok)
+	assert.True(t, result.IsError)
+	assert.Contains(t, result.Content[0].Text, "composition")
+}
+
+func TestCallValidateComposition_InvalidJSON(t *testing.T) {
+	bridge := setupTestBridge()
+	raw := `{"jsonrpc":"2.0","id":11,"method":"tools/call","params":{"name":"pl_validate_composition","arguments":{"composition":"not-an-object"}}}`
+	resp := bridge.HandleMessage(context.Background(), json.RawMessage(raw))
+
+	require.NotNil(t, resp)
+	result, ok := resp.Result.(ToolCallResult)
+	require.True(t, ok)
+	assert.True(t, result.IsError)
+}
+
+func TestCallValidateComposition_ValidComposition(t *testing.T) {
+	bridge := setupTestBridge()
+	raw := `{"jsonrpc":"2.0","id":12,"method":"tools/call","params":{"name":"pl_validate_composition","arguments":{"composition":{"root":{"primitive":"layout-grid","children":[{"slot":"default","primitive":"metric-card"}]}}}}}`
+	resp := bridge.HandleMessage(context.Background(), json.RawMessage(raw))
+
+	require.NotNil(t, resp)
+	result, ok := resp.Result.(ToolCallResult)
+	require.True(t, ok)
+	assert.False(t, result.IsError)
+}
+
+// --- Additional tests for callGetConstraints ---
+
+func TestCallGetConstraints_MissingID(t *testing.T) {
+	bridge := setupTestBridge()
+	raw := `{"jsonrpc":"2.0","id":13,"method":"tools/call","params":{"name":"pl_get_constraints","arguments":{}}}`
+	resp := bridge.HandleMessage(context.Background(), json.RawMessage(raw))
+
+	require.NotNil(t, resp)
+	result, ok := resp.Result.(ToolCallResult)
+	require.True(t, ok)
+	assert.True(t, result.IsError)
+	assert.Contains(t, result.Content[0].Text, "id")
+}
+
+func TestCallGetConstraints_NonExistentPrimitive(t *testing.T) {
+	bridge := setupTestBridge()
+	raw := `{"jsonrpc":"2.0","id":14,"method":"tools/call","params":{"name":"pl_get_constraints","arguments":{"id":"nonexistent"}}}`
+	resp := bridge.HandleMessage(context.Background(), json.RawMessage(raw))
+
+	require.NotNil(t, resp)
+	result, ok := resp.Result.(ToolCallResult)
+	require.True(t, ok)
+	assert.True(t, result.IsError)
+	assert.Contains(t, result.Content[0].Text, "not found")
+}
+
+func TestCallGetConstraints_WithConstraints(t *testing.T) {
+	bridge := setupTestBridge()
+	raw := `{"jsonrpc":"2.0","id":15,"method":"tools/call","params":{"name":"pl_get_constraints","arguments":{"id":"metric-card"}}}`
+	resp := bridge.HandleMessage(context.Background(), json.RawMessage(raw))
+
+	require.NotNil(t, resp)
+	result, ok := resp.Result.(ToolCallResult)
+	require.True(t, ok)
+	assert.False(t, result.IsError)
+	assert.Contains(t, result.Content[0].Text, "metric-card")
+	assert.Contains(t, result.Content[0].Text, "constraints")
+}
+
+func TestCallGetConstraints_NilConstraints(t *testing.T) {
+	reg := primitives.NewRegistry()
+	reg.Register(&primitives.Primitive{
+		ID: "no-constraints", Version: "1.0.0", Kind: primitives.KindUI,
+		Intent: primitives.Intent{Primary: "test", Description: "no constraints"},
+	})
+	engine := compose.NewEngine(reg)
+	bridge := NewBridge(reg, engine, "test", "0.1.0")
+
+	raw := `{"jsonrpc":"2.0","id":16,"method":"tools/call","params":{"name":"pl_get_constraints","arguments":{"id":"no-constraints"}}}`
+	resp := bridge.HandleMessage(context.Background(), json.RawMessage(raw))
+
+	require.NotNil(t, resp)
+	result, ok := resp.Result.(ToolCallResult)
+	require.True(t, ok)
+	assert.False(t, result.IsError)
+	assert.Contains(t, result.Content[0].Text, "no-constraints")
+}
+
+func TestHandleInvalidVersion(t *testing.T) {
+	bridge := setupTestBridge()
+	raw := `{"jsonrpc":"1.0","id":17,"method":"ping"}`
+	resp := bridge.HandleMessage(context.Background(), json.RawMessage(raw))
+
+	require.NotNil(t, resp)
+	assert.NotNil(t, resp.Error)
+	assert.Equal(t, ErrCodeInvalidRequest, resp.Error.Code)
+}
