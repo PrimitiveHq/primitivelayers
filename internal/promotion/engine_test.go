@@ -2,6 +2,7 @@ package promotion
 
 import (
 	"fmt"
+	"os"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -205,4 +206,97 @@ func TestAddEnvironment_NoName(t *testing.T) {
 	e := NewEngine()
 	err := e.AddEnvironment(&Environment{})
 	assert.Error(t, err)
+}
+
+func TestLoadConfig_NonexistentFile(t *testing.T) {
+	_, err := LoadConfig("/nonexistent/path/config.json")
+	assert.Error(t, err)
+	assert.Contains(t, err.Error(), "failed to read config")
+}
+
+func TestLoadConfig_InvalidJSON(t *testing.T) {
+	tmpFile := t.TempDir() + "/bad.json"
+	os.WriteFile(tmpFile, []byte("{not valid json}"), 0644)
+
+	_, err := LoadConfig(tmpFile)
+	assert.Error(t, err)
+	assert.Contains(t, err.Error(), "invalid environment config")
+}
+
+func TestLoadConfig_ValidConfig(t *testing.T) {
+	tmpFile := t.TempDir() + "/config.json"
+	data := `{
+		"environments": [
+			{"name": "dev", "description": "Dev"},
+			{"name": "staging", "description": "Staging"}
+		],
+		"promotion_order": ["dev", "staging"]
+	}`
+	os.WriteFile(tmpFile, []byte(data), 0644)
+
+	config, err := LoadConfig(tmpFile)
+	require.NoError(t, err)
+	assert.Len(t, config.Environments, 2)
+	assert.Len(t, config.PromotionOrder, 2)
+}
+
+func TestEvaluateRule_AllTypes(t *testing.T) {
+	e := setupEngine()
+
+	tests := []struct {
+		ruleType   string
+		expectPass bool
+	}{
+		{"policy_pass", true},
+		{"no_deprecated", true},
+		{"tests_pass", true},
+		{"approval", true},
+		{"unknown_type", false},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.ruleType, func(t *testing.T) {
+			rule := PromotionRule{ID: "test", Type: tt.ruleType, Required: true}
+			check := e.evaluateRule(rule, "comp-1")
+			assert.Equal(t, tt.expectPass, check.Passed)
+		})
+	}
+}
+
+func TestPromote_ToNonExistentEnvironment(t *testing.T) {
+	e := setupEngine()
+
+	result := e.Promote(PromotionRequest{
+		CompositionID: "comp-1",
+		TargetEnv:     "nonexistent",
+	})
+	assert.False(t, result.Success)
+	assert.Contains(t, result.Error, "unknown environment")
+}
+
+func TestPromote_SkippingRequiredEnvironment(t *testing.T) {
+	e := setupEngine()
+
+	result := e.Promote(PromotionRequest{
+		CompositionID: "comp-1",
+		TargetEnv:     EnvProd,
+		Approved:      true,
+		Approver:      "lead-1",
+	})
+	assert.False(t, result.Success)
+	assert.Contains(t, result.Error, "cannot promote")
+}
+
+func TestPromote_MissingApprover(t *testing.T) {
+	e := setupEngine()
+	e.SetCompositionEnv("comp-1", EnvStaging)
+
+	result := e.Promote(PromotionRequest{
+		CompositionID: "comp-1",
+		TargetEnv:     EnvProd,
+		Approved:      true,
+		Approver:      "",
+	})
+	assert.False(t, result.Success)
+	assert.Contains(t, result.Error, "approver identity required")
 }
