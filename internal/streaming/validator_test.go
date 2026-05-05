@@ -2,11 +2,16 @@ package streaming
 
 import (
 	"context"
+	"encoding/json"
+	"net/http"
+	"net/http/httptest"
+	"strings"
 	"testing"
 
 	"github.com/primitivelayers/primitivelayers/internal/compose"
 	"github.com/primitivelayers/primitivelayers/pkg/primitives"
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 )
 
 func setupTestRegistry() *primitives.Registry {
@@ -160,4 +165,157 @@ func TestCountNodes(t *testing.T) {
 		},
 	}
 	assert.Equal(t, 4, countNodes(tree))
+}
+
+// --- HTTP handler tests ---
+
+func validSSERequestBody(t *testing.T) string {
+	t.Helper()
+	req := compose.ValidateRequest{
+		Composition: compose.CompositionTree{
+			Root: compose.PrimitiveInstance{
+				Primitive:  "grid",
+				InstanceID: "grid-1",
+				Children: []compose.ChildAssignment{
+					{Slot: "content", Primitive: "card", InstanceID: "card-1"},
+				},
+			},
+		},
+	}
+	b, err := json.Marshal(req)
+	require.NoError(t, err)
+	return string(b)
+}
+
+func TestSSEHandler_MissingAcceptHeader(t *testing.T) {
+	reg := setupTestRegistry()
+	sv := NewStreamingValidator(reg)
+	handler := SSEHandler(sv)
+
+	req := httptest.NewRequest("POST", "/stream", strings.NewReader(validSSERequestBody(t)))
+	w := httptest.NewRecorder()
+	handler.ServeHTTP(w, req)
+
+	assert.Equal(t, http.StatusNotAcceptable, w.Code)
+}
+
+func TestSSEHandler_InvalidBody(t *testing.T) {
+	reg := setupTestRegistry()
+	sv := NewStreamingValidator(reg)
+	handler := SSEHandler(sv)
+
+	req := httptest.NewRequest("POST", "/stream", strings.NewReader("not json"))
+	req.Header.Set("Accept", "text/event-stream")
+	w := httptest.NewRecorder()
+	handler.ServeHTTP(w, req)
+
+	assert.Equal(t, http.StatusBadRequest, w.Code)
+}
+
+type nonFlusherWriter struct {
+	code   int
+	header http.Header
+	body   []byte
+}
+
+func (w *nonFlusherWriter) Header() http.Header {
+	if w.header == nil {
+		w.header = make(http.Header)
+	}
+	return w.header
+}
+func (w *nonFlusherWriter) Write(b []byte) (int, error) {
+	w.body = append(w.body, b...)
+	return len(b), nil
+}
+func (w *nonFlusherWriter) WriteHeader(code int) { w.code = code }
+
+func TestSSEHandler_NonFlusher(t *testing.T) {
+	reg := setupTestRegistry()
+	sv := NewStreamingValidator(reg)
+	handler := SSEHandler(sv)
+
+	req := httptest.NewRequest("POST", "/stream", strings.NewReader(validSSERequestBody(t)))
+	req.Header.Set("Accept", "text/event-stream")
+	w := &nonFlusherWriter{}
+	handler.ServeHTTP(w, req)
+
+	assert.Equal(t, http.StatusInternalServerError, w.code)
+}
+
+func TestSSEHandler_ValidRequest(t *testing.T) {
+	reg := setupTestRegistry()
+	sv := NewStreamingValidator(reg)
+	handler := SSEHandler(sv)
+
+	req := httptest.NewRequest("POST", "/stream", strings.NewReader(validSSERequestBody(t)))
+	req.Header.Set("Accept", "text/event-stream")
+	w := httptest.NewRecorder()
+	handler.ServeHTTP(w, req)
+
+	assert.Equal(t, http.StatusOK, w.Code)
+	assert.Equal(t, "text/event-stream", w.Header().Get("Content-Type"))
+
+	body := w.Body.String()
+	assert.Contains(t, body, "event: validation:start")
+	assert.Contains(t, body, "event: validation:complete")
+	assert.Contains(t, body, "data: ")
+}
+
+func TestSSEHandler_UnknownPrimitive(t *testing.T) {
+	reg := setupTestRegistry()
+	sv := NewStreamingValidator(reg)
+	handler := SSEHandler(sv)
+
+	reqBody := compose.ValidateRequest{
+		Composition: compose.CompositionTree{
+			Root: compose.PrimitiveInstance{
+				Primitive:  "nonexistent",
+				InstanceID: "x-1",
+			},
+		},
+	}
+	b, _ := json.Marshal(reqBody)
+
+	req := httptest.NewRequest("POST", "/stream", strings.NewReader(string(b)))
+	req.Header.Set("Accept", "text/event-stream")
+	w := httptest.NewRecorder()
+	handler.ServeHTTP(w, req)
+
+	body := w.Body.String()
+	// Node should be validated as invalid
+	assert.Contains(t, body, "event: node:validated")
+	assert.Contains(t, body, "event: validation:complete")
+}
+
+func TestPollingHandler_ValidRequest(t *testing.T) {
+	reg := setupTestRegistry()
+	sv := NewStreamingValidator(reg)
+	handler := PollingHandler(sv)
+
+	req := httptest.NewRequest("POST", "/poll", strings.NewReader(validSSERequestBody(t)))
+	w := httptest.NewRecorder()
+	handler.ServeHTTP(w, req)
+
+	assert.Equal(t, http.StatusOK, w.Code)
+	assert.Contains(t, w.Header().Get("Content-Type"), "application/json")
+
+	var resp PollingResult
+	err := json.Unmarshal(w.Body.Bytes(), &resp)
+	require.NoError(t, err)
+	assert.Equal(t, "complete", resp.Status)
+	assert.Equal(t, 1.0, resp.Progress)
+	assert.NotNil(t, resp.Result)
+}
+
+func TestPollingHandler_InvalidBody(t *testing.T) {
+	reg := setupTestRegistry()
+	sv := NewStreamingValidator(reg)
+	handler := PollingHandler(sv)
+
+	req := httptest.NewRequest("POST", "/poll", strings.NewReader("bad json"))
+	w := httptest.NewRecorder()
+	handler.ServeHTTP(w, req)
+
+	assert.Equal(t, http.StatusBadRequest, w.Code)
 }
