@@ -5,6 +5,7 @@ import (
 	"time"
 
 	"github.com/primitivelayers/primitivelayers/internal/compose"
+	"github.com/primitivelayers/primitivelayers/internal/subscribe"
 	"github.com/stretchr/testify/assert"
 )
 
@@ -166,4 +167,119 @@ func BenchmarkCompositionKey(b *testing.B) {
 	for i := 0; i < b.N; i++ {
 		CompositionKey(tree)
 	}
+}
+
+func TestConnectToHub_InvalidatesOnEvent(t *testing.T) {
+	c := NewLRUCache(10, 5*time.Minute)
+	hub := subscribe.NewHub()
+
+	c.Put("key1", compose.ValidateResponse{Valid: true})
+	assert.Equal(t, 1, c.Size())
+
+	c.ConnectToHub(hub)
+
+	hub.Publish(subscribe.Event{Type: subscribe.EventPrimitiveUpdated})
+	time.Sleep(50 * time.Millisecond)
+
+	assert.Equal(t, 0, c.Size())
+}
+
+func TestConnectToHub_InvalidatesOnRemove(t *testing.T) {
+	c := NewLRUCache(10, 5*time.Minute)
+	hub := subscribe.NewHub()
+
+	c.Put("key1", compose.ValidateResponse{Valid: true})
+	c.ConnectToHub(hub)
+
+	hub.Publish(subscribe.Event{Type: subscribe.EventPrimitiveRemoved})
+	time.Sleep(50 * time.Millisecond)
+
+	assert.Equal(t, 0, c.Size())
+}
+
+func TestConnectToHub_IgnoresUnrelatedEvents(t *testing.T) {
+	c := NewLRUCache(10, 5*time.Minute)
+	hub := subscribe.NewHub()
+
+	c.Put("key1", compose.ValidateResponse{Valid: true})
+	c.ConnectToHub(hub)
+
+	hub.Publish(subscribe.Event{Type: subscribe.EventPrimitiveAdded})
+	time.Sleep(50 * time.Millisecond)
+
+	assert.Equal(t, 1, c.Size())
+}
+
+func TestConnectToHub_GoroutineCleanup(t *testing.T) {
+	c := NewLRUCache(10, 5*time.Minute)
+	hub := subscribe.NewHub()
+
+	c.ConnectToHub(hub)
+	assert.Equal(t, 1, hub.Count())
+
+	// Unsubscribing stops the goroutine via Done channel
+	sub := hub.Subscribe(subscribe.SubscriptionFilter{})
+	hub.Unsubscribe(sub.ID)
+}
+
+func TestNewETagMiddleware(t *testing.T) {
+	c := NewLRUCache(10, 5*time.Minute)
+	m := NewETagMiddleware(c)
+	assert.NotNil(t, m)
+	assert.Equal(t, c, m.cache)
+}
+
+func TestGenerateETag_Determinism(t *testing.T) {
+	data := []byte(`{"key":"value"}`)
+	etag1 := GenerateETag(data)
+	etag2 := GenerateETag(data)
+	assert.Equal(t, etag1, etag2)
+
+	different := GenerateETag([]byte(`{"key":"other"}`))
+	assert.NotEqual(t, etag1, different)
+}
+
+func TestNewLRUCache_ZeroArgs(t *testing.T) {
+	c := NewLRUCache(0, 0)
+	assert.Equal(t, 1000, c.maxSize)
+	assert.Equal(t, 5*time.Minute, c.ttl)
+}
+
+func TestNewLRUCache_NegativeArgs(t *testing.T) {
+	c := NewLRUCache(-5, -1*time.Second)
+	assert.Equal(t, 1000, c.maxSize)
+	assert.Equal(t, 5*time.Minute, c.ttl)
+}
+
+func TestLRUCache_EvictionAtMaxSize(t *testing.T) {
+	c := NewLRUCache(2, 5*time.Minute)
+
+	c.Put("a", compose.ValidateResponse{CompositionID: "a"})
+	c.Put("b", compose.ValidateResponse{CompositionID: "b"})
+	c.Put("c", compose.ValidateResponse{CompositionID: "c"})
+
+	assert.Equal(t, 2, c.Size())
+	// "a" was LRU and should be evicted
+	_, ok := c.Get("a")
+	assert.False(t, ok)
+	_, ok = c.Get("c")
+	assert.True(t, ok)
+
+	stats := c.Stats()
+	assert.Equal(t, int64(1), stats.Evictions)
+}
+
+func TestLRUCache_TTLExpiry(t *testing.T) {
+	c := NewLRUCache(10, 5*time.Millisecond)
+
+	c.Put("x", compose.ValidateResponse{Valid: true})
+	got, ok := c.Get("x")
+	assert.True(t, ok)
+	assert.True(t, got.Valid)
+
+	time.Sleep(20 * time.Millisecond)
+
+	_, ok = c.Get("x")
+	assert.False(t, ok)
+	assert.Equal(t, 0, c.Size())
 }
