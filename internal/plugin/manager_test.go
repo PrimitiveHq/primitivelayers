@@ -2,6 +2,7 @@ package plugin
 
 import (
 	"encoding/json"
+	"fmt"
 	"os"
 	"path/filepath"
 	"testing"
@@ -191,3 +192,174 @@ func TestLoadManifest_Invalid(t *testing.T) {
 	_, err := LoadManifest(filepath.Join(dir, "bad.json"))
 	assert.Error(t, err)
 }
+
+// --- Additional tests for GetRenderTargets ---
+
+func TestGetRenderTargets_NoPlugins(t *testing.T) {
+	mgr := NewManager("./plugins")
+	targets := mgr.GetRenderTargets()
+	assert.Empty(t, targets)
+}
+
+func TestGetRenderTargets_PluginsWithoutRenderTargetInterface(t *testing.T) {
+	mgr := NewManager("./plugins")
+	p := &mockPlugin{manifest: &PluginManifest{ID: "plain", Name: "Plain"}}
+	mgr.Register(p)
+
+	targets := mgr.GetRenderTargets()
+	assert.Empty(t, targets)
+}
+
+func TestGetRenderTargets_MultipleRenderTargetPlugins(t *testing.T) {
+	mgr := NewManager("./plugins")
+
+	rt1 := &mockRenderTargetPlugin{
+		mockPlugin: mockPlugin{manifest: &PluginManifest{ID: "rt1", Name: "RT1", Capabilities: []Capability{CapRenderTarget}}},
+		targetName: "pdf",
+	}
+	rt2 := &mockRenderTargetPlugin{
+		mockPlugin: mockPlugin{manifest: &PluginManifest{ID: "rt2", Name: "RT2", Capabilities: []Capability{CapRenderTarget}}},
+		targetName: "xml",
+	}
+	mgr.Register(rt1)
+	mgr.Register(rt2)
+
+	targets := mgr.GetRenderTargets()
+	assert.Len(t, targets, 2)
+}
+
+// --- Additional tests for Init ---
+
+func TestInit_PluginNotFound(t *testing.T) {
+	mgr := NewManager("./plugins")
+	err := mgr.Init("nonexistent", nil)
+	assert.Error(t, err)
+	assert.Contains(t, err.Error(), "not found")
+}
+
+func TestInit_AlreadyInitialized(t *testing.T) {
+	mgr := NewManager("./plugins")
+	p := &mockPlugin{manifest: &PluginManifest{ID: "init-twice", Name: "Test"}}
+	mgr.Register(p)
+	require.NoError(t, mgr.Init("init-twice", nil))
+
+	err := mgr.Init("init-twice", nil)
+	assert.Error(t, err)
+	assert.Contains(t, err.Error(), "expected loaded")
+}
+
+func TestInit_ErrorKeepsStateError(t *testing.T) {
+	mgr := NewManager("./plugins")
+	p := &mockFailPlugin{manifest: &PluginManifest{ID: "fail-init", Name: "Fail"}}
+	mgr.Register(p)
+
+	err := mgr.Init("fail-init", nil)
+	assert.Error(t, err)
+
+	info := mgr.List()[0]
+	assert.Equal(t, StateError, info.State)
+	assert.NotEmpty(t, info.LastError)
+}
+
+// --- Additional tests for Shutdown ---
+
+func TestShutdown_PluginNotFound(t *testing.T) {
+	mgr := NewManager("./plugins")
+	err := mgr.Shutdown("nonexistent")
+	assert.Error(t, err)
+	assert.Contains(t, err.Error(), "not found")
+}
+
+func TestShutdown_DoubleShutdown(t *testing.T) {
+	mgr := NewManager("./plugins")
+	p := &mockPlugin{manifest: &PluginManifest{ID: "sd-test", Name: "Test"}}
+	mgr.Register(p)
+	mgr.Init("sd-test", nil)
+
+	require.NoError(t, mgr.Shutdown("sd-test"))
+	// Second shutdown should still succeed (plugin's Shutdown is idempotent)
+	require.NoError(t, mgr.Shutdown("sd-test"))
+}
+
+// --- Additional tests for ScaffoldPlugin ---
+
+func TestScaffoldPlugin_VerifyDirectoryStructure(t *testing.T) {
+	dir := t.TempDir()
+	manifest := &PluginManifest{
+		ID:           "scaffold-test",
+		Name:         "Scaffold Test",
+		Version:      "2.0.0",
+		Description:  "Testing scaffold",
+		Capabilities: []Capability{CapRenderTarget, CapValidator},
+	}
+
+	err := ScaffoldPlugin(dir, manifest)
+	require.NoError(t, err)
+
+	pluginDir := filepath.Join(dir, "scaffold-test")
+	assert.DirExists(t, pluginDir)
+	assert.FileExists(t, filepath.Join(pluginDir, "plugin.json"))
+	assert.FileExists(t, filepath.Join(pluginDir, "main.go"))
+	assert.FileExists(t, filepath.Join(pluginDir, "README.md"))
+}
+
+func TestScaffoldPlugin_ManifestContent(t *testing.T) {
+	dir := t.TempDir()
+	manifest := &PluginManifest{
+		ID:           "content-test",
+		Name:         "Content Test",
+		Version:      "1.0.0",
+		Description:  "Description here",
+		Capabilities: []Capability{CapValidator},
+	}
+
+	err := ScaffoldPlugin(dir, manifest)
+	require.NoError(t, err)
+
+	loaded, err := LoadManifest(filepath.Join(dir, "content-test", "plugin.json"))
+	require.NoError(t, err)
+	assert.Equal(t, "content-test", loaded.ID)
+	assert.Equal(t, "Content Test", loaded.Name)
+	assert.Equal(t, "1.0.0", loaded.Version)
+}
+
+func TestScaffoldPlugin_MainGoContent(t *testing.T) {
+	dir := t.TempDir()
+	manifest := &PluginManifest{
+		ID:      "main-go-test",
+		Name:    "Main Go Test",
+		Version: "3.0.0",
+	}
+
+	err := ScaffoldPlugin(dir, manifest)
+	require.NoError(t, err)
+
+	data, err := os.ReadFile(filepath.Join(dir, "main-go-test", "main.go"))
+	require.NoError(t, err)
+	content := string(data)
+	assert.Contains(t, content, "Main Go Test")
+	assert.Contains(t, content, "3.0.0")
+	assert.Contains(t, content, "package main")
+}
+
+// mockRenderTargetPlugin implements RenderTargetPlugin for testing.
+type mockRenderTargetPlugin struct {
+	mockPlugin
+	targetName string
+}
+
+func (m *mockRenderTargetPlugin) RenderTargetName() string { return m.targetName }
+func (m *mockRenderTargetPlugin) Render(tree *compose.CompositionTree, reg *primitives.Registry) (interface{}, error) {
+	return "rendered", nil
+}
+
+// mockFailPlugin always fails Init.
+type mockFailPlugin struct {
+	manifest *PluginManifest
+}
+
+func (m *mockFailPlugin) Manifest() *PluginManifest { return m.manifest }
+func (m *mockFailPlugin) Init(config map[string]interface{}) error {
+	return fmt.Errorf("init failed intentionally")
+}
+func (m *mockFailPlugin) Shutdown() error { return nil }
