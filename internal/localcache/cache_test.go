@@ -108,3 +108,81 @@ func TestCachePersistence(t *testing.T) {
 	require.NoError(t, err)
 	assert.Equal(t, 1, cache2.Count())
 }
+
+// --- Additional tests for DefaultCacheDir ---
+
+func TestDefaultCacheDir_ContainsExpectedPath(t *testing.T) {
+	dir := DefaultCacheDir()
+	assert.Contains(t, dir, ".pl")
+	assert.Contains(t, dir, "cache")
+	assert.True(t, len(dir) > len(".pl/cache"))
+}
+
+func TestDefaultCacheDir_EndsWithPlCache(t *testing.T) {
+	dir := DefaultCacheDir()
+	assert.True(t,
+		filepath.Base(dir) == "cache" &&
+			filepath.Base(filepath.Dir(dir)) == ".pl",
+		"expected path ending in .pl/cache, got: %s", dir)
+}
+
+// --- Additional tests for SetServerURL ---
+
+func TestSetServerURL_ValidURL(t *testing.T) {
+	dir := t.TempDir()
+	cache, err := NewCache(dir)
+	require.NoError(t, err)
+
+	err = cache.SetServerURL("https://registry.example.com")
+	require.NoError(t, err)
+
+	status := cache.Status()
+	assert.Equal(t, "https://registry.example.com", status.ServerURL)
+}
+
+func TestSetServerURL_Persistence(t *testing.T) {
+	dir := t.TempDir()
+	cache1, err := NewCache(dir)
+	require.NoError(t, err)
+
+	err = cache1.SetServerURL("https://example.com/api")
+	require.NoError(t, err)
+
+	// Reopen cache and verify URL persisted
+	cache2, err := NewCache(dir)
+	require.NoError(t, err)
+	status := cache2.Status()
+	assert.Equal(t, "https://example.com/api", status.ServerURL)
+}
+
+func TestSetServerURL_EmptyURL(t *testing.T) {
+	dir := t.TempDir()
+	cache, err := NewCache(dir)
+	require.NoError(t, err)
+
+	err = cache.SetServerURL("")
+	require.NoError(t, err)
+	status := cache.Status()
+	assert.Equal(t, "", status.ServerURL)
+}
+
+func TestSetServerURL_URLWithTrailingSlash(t *testing.T) {
+	dir := t.TempDir()
+	cache, err := NewCache(dir)
+	require.NoError(t, err)
+
+	err = cache.SetServerURL("https://example.com/")
+	require.NoError(t, err)
+	status := cache.Status()
+	assert.Equal(t, "https://example.com/", status.ServerURL)
+}
+
+func TestCacheLoadNotCached(t *testing.T) {
+	dir := t.TempDir()
+	cache, err := NewCache(dir)
+	require.NoError(t, err)
+
+	_, err = cache.Load("nonexistent")
+	assert.Error(t, err)
+	assert.Contains(t, err.Error(), "not cached")
+}
