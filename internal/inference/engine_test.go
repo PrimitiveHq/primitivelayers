@@ -110,3 +110,94 @@ func TestMinFrequencyFilter(t *testing.T) {
 		assert.GreaterOrEqual(t, p.Frequency, 2)
 	}
 }
+
+func TestSetMinConfidence_Valid(t *testing.T) {
+	e := NewEngine()
+	e.SetMinConfidence(0.5)
+	assert.Equal(t, 0.5, e.minConfidence)
+}
+
+func TestSetMinConfidence_Negative(t *testing.T) {
+	e := NewEngine()
+	original := e.minConfidence
+	e.SetMinConfidence(-1)
+	assert.Equal(t, original, e.minConfidence)
+}
+
+func TestSetMinConfidence_OutOfRange(t *testing.T) {
+	e := NewEngine()
+	original := e.minConfidence
+	e.SetMinConfidence(2.0)
+	assert.Equal(t, original, e.minConfidence)
+}
+
+func TestSetMinConfidence_Boundary(t *testing.T) {
+	e := NewEngine()
+	e.SetMinConfidence(0.0)
+	assert.Equal(t, 0.0, e.minConfidence)
+
+	e.SetMinConfidence(1.0)
+	assert.Equal(t, 1.0, e.minConfidence)
+}
+
+func TestAnalyze_RepeatedPatternHighConfidence(t *testing.T) {
+	compositions := make([]*compose.CompositionTree, 10)
+	for i := 0; i < 10; i++ {
+		compositions[i] = makeComposition("dashboard", "metric-card", "chart")
+	}
+
+	engine := NewEngine()
+	result := engine.Analyze(compositions)
+
+	assert.Equal(t, 10, result.Summary.CompositionsAnalyzed)
+
+	for _, p := range result.Patterns {
+		if p.Type == PatternParentChild && p.Subject == "dashboard" && p.Object == "metric-card" {
+			assert.Equal(t, 1.0, p.Confidence)
+			assert.Equal(t, 10, p.Frequency)
+		}
+	}
+}
+
+func TestAnalyze_BelowMinFrequency(t *testing.T) {
+	engine := NewEngine()
+	engine.SetMinFrequency(5)
+
+	compositions := []*compose.CompositionTree{
+		makeComposition("layout", "card"),
+		makeComposition("layout", "card"),
+	}
+
+	result := engine.Analyze(compositions)
+
+	for _, p := range result.Patterns {
+		assert.GreaterOrEqual(t, p.Frequency, 5)
+	}
+}
+
+func TestAnalyze_MaxChildrenSuggestion(t *testing.T) {
+	compositions := []*compose.CompositionTree{
+		makeComposition("grid", "a", "b", "c"),
+		makeComposition("grid", "a", "b"),
+	}
+
+	engine := NewEngine()
+	result := engine.Analyze(compositions)
+
+	found := false
+	for _, s := range result.Suggestions {
+		if s.PrimitiveID == "grid" && s.ConstraintType == "max_children" {
+			found = true
+			assert.Equal(t, 3, s.Value)
+		}
+	}
+	assert.True(t, found, "Expected max_children suggestion for grid")
+}
+
+func TestAnalyze_EmptySlice(t *testing.T) {
+	engine := NewEngine()
+	result := engine.Analyze([]*compose.CompositionTree{})
+	assert.Equal(t, 0, result.Summary.CompositionsAnalyzed)
+	assert.Empty(t, result.Patterns)
+	assert.Empty(t, result.Suggestions)
+}
