@@ -1,6 +1,7 @@
 package lint
 
 import (
+	"os"
 	"testing"
 
 	"github.com/primitivelayers/primitivelayers/internal/compose"
@@ -228,4 +229,126 @@ func TestMissingDescription(t *testing.T) {
 		}
 	}
 	assert.True(t, found)
+}
+
+func TestLoadConfig_ValidJSON(t *testing.T) {
+	tmpFile := t.TempDir() + "/lint.json"
+	data := `{
+		"rules": {
+			"empty-composition": {"enabled": false, "severity": "info"},
+			"deprecated-primitive": {"enabled": true, "severity": "error"}
+		}
+	}`
+	os.WriteFile(tmpFile, []byte(data), 0644)
+
+	config, err := LoadConfig(tmpFile)
+	require.NoError(t, err)
+	assert.Len(t, config.Rules, 2)
+	assert.False(t, config.Rules["empty-composition"].Enabled)
+	assert.Equal(t, Severity("error"), config.Rules["deprecated-primitive"].Severity)
+}
+
+func TestLoadConfig_MissingFile(t *testing.T) {
+	_, err := LoadConfig("/nonexistent/lint.json")
+	assert.Error(t, err)
+}
+
+func TestLoadConfig_MalformedJSON(t *testing.T) {
+	tmpFile := t.TempDir() + "/bad.json"
+	os.WriteFile(tmpFile, []byte("{bad json}"), 0644)
+
+	_, err := LoadConfig(tmpFile)
+	assert.Error(t, err)
+	assert.Contains(t, err.Error(), "invalid lint config")
+}
+
+func TestLoadConfig_EmptyJSON(t *testing.T) {
+	tmpFile := t.TempDir() + "/empty.json"
+	os.WriteFile(tmpFile, []byte("{}"), 0644)
+
+	config, err := LoadConfig(tmpFile)
+	require.NoError(t, err)
+	assert.Nil(t, config.Rules)
+}
+
+func TestExcessiveNesting(t *testing.T) {
+	reg := setupRegistry()
+	engine := NewEngine(reg)
+
+	// Build a tree with depth 10 (> maxDepth of 8)
+	children := []compose.ChildAssignment{
+		{Slot: "content", Primitive: "card"},
+	}
+	for i := 0; i < 9; i++ {
+		children = []compose.ChildAssignment{
+			{Slot: "content", Primitive: "card", Children: children},
+		}
+	}
+
+	tree := &compose.CompositionTree{
+		Root: compose.PrimitiveInstance{
+			Primitive: "grid",
+			Children:  children,
+		},
+	}
+
+	result := engine.Run(tree)
+	found := false
+	for _, d := range result.Diagnostics {
+		if d.RuleID == "excessive-nesting" {
+			found = true
+			break
+		}
+	}
+	assert.True(t, found, "Expected excessive-nesting diagnostic")
+}
+
+func TestUnreachableNodes(t *testing.T) {
+	reg := setupRegistry()
+	engine := NewEngine(reg)
+
+	tree := &compose.CompositionTree{
+		Root: compose.PrimitiveInstance{
+			Primitive:  "grid",
+			InstanceID: "grid-1",
+		},
+		DataPipes: []compose.DataPipe{
+			{
+				From: compose.PipeEndpoint{InstanceID: "phantom", Port: "out"},
+				To:   compose.PipeEndpoint{InstanceID: "grid-1", Port: "in"},
+			},
+		},
+	}
+
+	result := engine.Run(tree)
+	found := false
+	for _, d := range result.Diagnostics {
+		if d.RuleID == "unreachable-primitive" {
+			found = true
+			break
+		}
+	}
+	assert.True(t, found, "Expected unreachable-primitive diagnostic")
+}
+
+func TestMissingDataType(t *testing.T) {
+	reg := setupRegistry()
+	engine := NewEngine(reg)
+
+	tree := &compose.CompositionTree{
+		Root: compose.PrimitiveInstance{
+			Primitive: "card",
+			Children:  []compose.ChildAssignment{{Slot: "content", Primitive: "grid"}},
+		},
+	}
+
+	result := engine.Run(tree)
+	found := false
+	for _, d := range result.Diagnostics {
+		if d.RuleID == "missing-data-type" {
+			found = true
+			break
+		}
+	}
+	assert.True(t, found, "Expected missing-data-type diagnostic for card's input port without data_type")
 }
