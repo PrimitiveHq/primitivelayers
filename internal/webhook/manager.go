@@ -289,9 +289,13 @@ func VerifySignature(payload []byte, signature, secret string) bool {
 }
 
 func backoff(attempt int) {
+	time.Sleep(computeBackoffDelay(attempt))
+}
+
+func computeBackoffDelay(attempt int) time.Duration {
 	delay := time.Duration(math.Pow(2, float64(attempt))) * time.Second
 	if delay > 60*time.Second {
 		delay = 60 * time.Second
 	}
-	time.Sleep(delay)
+	return delay
 }
