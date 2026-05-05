@@ -170,3 +170,239 @@ func (m *mockTarget) Render(tree *compose.CompositionTree, registry *primitives.
 		Metadata: RenderMeta{PrimitiveCount: 1},
 	}, nil
 }
+
+// --- Additional tests for renderHTMLChild ---
+
+func TestRenderHTMLChild_UnknownPrimitiveKind(t *testing.T) {
+	engine := setupTestEngine()
+	tree := compose.CompositionTree{
+		Root: compose.PrimitiveInstance{
+			Primitive: "layout-grid",
+			Children: []compose.ChildAssignment{
+				{Slot: "default", Primitive: "unknown-widget", Config: map[string]interface{}{"x": "y"}},
+			},
+		},
+	}
+
+	result, err := engine.Render(RenderRequest{Composition: tree, Target: "html"})
+	require.NoError(t, err)
+	htmlOutput := result.Output.(string)
+	assert.Contains(t, htmlOutput, "pl-unknown")
+	assert.Contains(t, htmlOutput, "unknown-widget")
+}
+
+func TestRenderHTMLChild_DeeplyNested(t *testing.T) {
+	reg := primitives.NewRegistry()
+	reg.Register(&primitives.Primitive{ID: "a", Version: "1.0.0", Kind: primitives.KindLayout, Intent: primitives.Intent{Primary: "arrange"}})
+	reg.Register(&primitives.Primitive{ID: "b", Version: "1.0.0", Kind: primitives.KindUI, Intent: primitives.Intent{Primary: "display"}})
+	reg.Register(&primitives.Primitive{ID: "c", Version: "1.0.0", Kind: primitives.KindUI, Intent: primitives.Intent{Primary: "display"}})
+	reg.Register(&primitives.Primitive{ID: "d", Version: "1.0.0", Kind: primitives.KindUI, Intent: primitives.Intent{Primary: "display"}})
+
+	composeEngine := compose.NewEngine(reg)
+	engine := NewEngine(reg, composeEngine)
+
+	tree := compose.CompositionTree{
+		Root: compose.PrimitiveInstance{
+			Primitive: "a",
+			Children: []compose.ChildAssignment{
+				{
+					Slot: "s1", Primitive: "b",
+					Children: []compose.ChildAssignment{
+						{
+							Slot: "s2", Primitive: "c",
+							Children: []compose.ChildAssignment{
+								{Slot: "s3", Primitive: "d"},
+							},
+						},
+					},
+				},
+			},
+		},
+	}
+
+	result, err := engine.Render(RenderRequest{Composition: tree, Target: "html"})
+	require.NoError(t, err)
+	assert.Equal(t, 4, result.Metadata.PrimitiveCount)
+	assert.Equal(t, 3, result.Metadata.MaxDepth)
+}
+
+func TestRenderHTMLChild_EmptyConfig(t *testing.T) {
+	engine := setupTestEngine()
+	tree := compose.CompositionTree{
+		Root: compose.PrimitiveInstance{
+			Primitive: "layout-grid",
+			Children: []compose.ChildAssignment{
+				{Slot: "default", Primitive: "metric-card", Config: map[string]interface{}{}},
+			},
+		},
+	}
+
+	result, err := engine.Render(RenderRequest{Composition: tree, Target: "html"})
+	require.NoError(t, err)
+	assert.Contains(t, result.Output.(string), "metric-card")
+}
+
+func TestRenderHTMLChild_SpecialCharsInName(t *testing.T) {
+	engine := setupTestEngine()
+	reg := primitives.NewRegistry()
+	reg.Register(&primitives.Primitive{ID: "my<widget>", Version: "1.0.0", Kind: primitives.KindUI, Intent: primitives.Intent{Primary: "test"}})
+	composeEngine := compose.NewEngine(reg)
+	eng := NewEngine(reg, composeEngine)
+
+	tree := compose.CompositionTree{
+		Root: compose.PrimitiveInstance{
+			Primitive: "my<widget>",
+		},
+	}
+
+	result, err := eng.Render(RenderRequest{Composition: tree, Target: "html"})
+	require.NoError(t, err)
+	htmlOutput := result.Output.(string)
+	assert.Contains(t, htmlOutput, "my&lt;widget&gt;")
+	_ = engine
+}
+
+func TestRenderHTMLChild_WithVersionAndInstanceID(t *testing.T) {
+	engine := setupTestEngine()
+	tree := compose.CompositionTree{
+		Root: compose.PrimitiveInstance{
+			Primitive: "layout-grid",
+			Children: []compose.ChildAssignment{
+				{Slot: "default", Primitive: "metric-card", Version: "2.0.0", InstanceID: "card-1"},
+			},
+		},
+	}
+
+	result, err := engine.Render(RenderRequest{Composition: tree, Target: "html"})
+	require.NoError(t, err)
+	htmlOutput := result.Output.(string)
+	assert.Contains(t, htmlOutput, `data-version="2.0.0"`)
+	assert.Contains(t, htmlOutput, `data-instance-id="card-1"`)
+}
+
+// --- Additional tests for renderJSONChild ---
+
+func TestRenderJSONChild_UnknownPrimitive(t *testing.T) {
+	engine := setupTestEngine()
+	tree := compose.CompositionTree{
+		Root: compose.PrimitiveInstance{
+			Primitive: "layout-grid",
+			Children: []compose.ChildAssignment{
+				{Slot: "default", Primitive: "nonexistent-widget"},
+			},
+		},
+	}
+
+	result, err := engine.Render(RenderRequest{Composition: tree, Target: "json-tree"})
+	require.NoError(t, err)
+	output := result.Output.(map[string]interface{})
+	treeData := output["tree"].(map[string]interface{})
+	slots := treeData["slots"].(map[string][]map[string]interface{})
+	child := slots["default"][0]
+	assert.Equal(t, "nonexistent-widget", child["primitive"])
+	_, hasKind := child["kind"]
+	assert.False(t, hasKind)
+}
+
+func TestRenderJSONChild_DeeplyNested(t *testing.T) {
+	reg := primitives.NewRegistry()
+	reg.Register(&primitives.Primitive{ID: "root", Version: "1.0.0", Kind: primitives.KindLayout, Intent: primitives.Intent{Primary: "arrange"}})
+	reg.Register(&primitives.Primitive{ID: "mid", Version: "1.0.0", Kind: primitives.KindLayout, Intent: primitives.Intent{Primary: "arrange"}})
+	reg.Register(&primitives.Primitive{ID: "leaf", Version: "1.0.0", Kind: primitives.KindUI, Intent: primitives.Intent{Primary: "display"}})
+
+	composeEngine := compose.NewEngine(reg)
+	engine := NewEngine(reg, composeEngine)
+
+	tree := compose.CompositionTree{
+		Root: compose.PrimitiveInstance{
+			Primitive: "root",
+			Children: []compose.ChildAssignment{
+				{
+					Slot: "default", Primitive: "mid",
+					Children: []compose.ChildAssignment{
+						{
+							Slot: "inner", Primitive: "mid",
+							Children: []compose.ChildAssignment{
+								{Slot: "deep", Primitive: "leaf"},
+							},
+						},
+					},
+				},
+			},
+		},
+	}
+
+	result, err := engine.Render(RenderRequest{Composition: tree, Target: "json-tree"})
+	require.NoError(t, err)
+	assert.Equal(t, 4, result.Metadata.PrimitiveCount)
+	assert.Equal(t, 3, result.Metadata.MaxDepth)
+}
+
+func TestRenderJSONChild_EmptyConfig(t *testing.T) {
+	engine := setupTestEngine()
+	tree := compose.CompositionTree{
+		Root: compose.PrimitiveInstance{
+			Primitive: "layout-grid",
+			Children: []compose.ChildAssignment{
+				{Slot: "default", Primitive: "metric-card"},
+			},
+		},
+	}
+
+	result, err := engine.Render(RenderRequest{Composition: tree, Target: "json-tree"})
+	require.NoError(t, err)
+	output := result.Output.(map[string]interface{})
+	treeData := output["tree"].(map[string]interface{})
+	slots := treeData["slots"].(map[string][]map[string]interface{})
+	child := slots["default"][0]
+	assert.Nil(t, child["config"])
+}
+
+func TestRenderJSONChild_WithVersion(t *testing.T) {
+	engine := setupTestEngine()
+	tree := compose.CompositionTree{
+		Root: compose.PrimitiveInstance{
+			Primitive: "layout-grid",
+			Children: []compose.ChildAssignment{
+				{Slot: "default", Primitive: "metric-card", Version: "3.0.0"},
+			},
+		},
+	}
+
+	result, err := engine.Render(RenderRequest{Composition: tree, Target: "json-tree"})
+	require.NoError(t, err)
+	output := result.Output.(map[string]interface{})
+	treeData := output["tree"].(map[string]interface{})
+	slots := treeData["slots"].(map[string][]map[string]interface{})
+	child := slots["default"][0]
+	assert.Equal(t, "3.0.0", child["version"])
+}
+
+// --- Additional tests for sanitizeCSS ---
+
+func TestSanitizeCSS(t *testing.T) {
+	tests := []struct {
+		input    string
+		expected string
+	}{
+		{"hello-world", "hello-world"},
+		{"my_class", "my_class"},
+		{"abc123", "abc123"},
+		{"special!@#chars", "special---chars"},
+		{"spaces here", "spaces-here"},
+		{"dots.in.name", "dots-in-name"},
+		{"", ""},
+		{"A-Z_0-9", "A-Z_0-9"},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.input, func(t *testing.T) {
+			assert.Equal(t, tt.expected, sanitizeCSS(tt.input))
+		})
+	}
+}
+
+func TestSanitizeCSS_Unicode(t *testing.T) {
+	result := sanitizeCSS("über-widget")
+	assert.Equal(t, "-ber-widget", result)
+}
